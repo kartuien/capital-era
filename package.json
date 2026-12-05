@@ -1,0 +1,21 @@
+{
+  "name": "capital-era",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "《资本时代》商业经济策略模拟游戏 — 第四阶段长期经营、事件与向导",
+  "scripts": {
+    "dev": "node tools/dev-server.mjs",
+    "start": "node tools/dev-server.mjs",
+    "test": "node tools/sim-test.mjs && node tools/phase2-test.mjs && node tools/phase4-world-test.mjs && node tools/phase4-rules-test.mjs && node tools/phase4-balance-test.mjs && node tools/phase4-stress-test.mjs && node tools/phase4-save-test.mjs && node tools/phase4-flow-test.mjs",
+    "test:core": "node tools/sim-test.mjs",
+    "test:phase2": "node tools/phase2-test.mjs",
+    "test:phase3": "node tools/phase3-wizard-check.mjs && node tools/phase3-actions-check.mjs && node tools/phase3-mobile-check.mjs",
+    "test:phase4": "node tools/phase4-world-test.mjs && node tools/phase4-rules-test.mjs && node tools/phase4-balance-test.mjs && node tools/phase4-stress-test.mjs && node tools/phase4-save-test.mjs && node tools/phase4-flow-test.mjs",
+    "test:ui4": "node tools/phase4-mode-check.mjs && node tools/phase4-ui-check.mjs",
+    "check": "node tools/check.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

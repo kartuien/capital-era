@@ -1,0 +1,161 @@
+/* ═══════════════════════════════════════════════════════════
+   商品期货 / Futures
+   ═══════════════════════════════════════════════════════════ */
+.futures-panel {
+  margin-bottom: 13px;
+}
+
+.futures-exposure {
+  display: flex;
+  gap: 15px;
+  color: var(--ink-faint);
+  font-size: 8px;
+}
+
+.futures-exposure strong {
+  display: block;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  text-align: right;
+}
+
+.futures-contract-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.futures-card {
+  display: flex;
+  flex-direction: column;
+  padding: 15px 17px 13px;
+  border-right: 1px solid var(--line-faint);
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.24), transparent 60%);
+}
+
+.futures-card:last-child {
+  border-right: 0;
+}
+
+.futures-card__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.futures-card__icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--contract-color) 27%, transparent);
+  color: var(--contract-color);
+}
+
+.futures-card__head .eyebrow {
+  flex: 1;
+  overflow: hidden;
+  font-size: 7px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.futures-card__index {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.futures-card__body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 11px;
+}
+
+.futures-card__body > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.futures-card__body strong {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.futures-card__body .delta {
+  font-size: 9px;
+}
+
+.futures-card > p {
+  min-height: 35px;
+  margin-top: 7px;
+  color: var(--ink-faint);
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.futures-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line-faint);
+}
+
+.futures-card__actions span {
+  margin-left: auto;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 7px;
+}
+
+.futures-position-wrap {
+  border-bottom: 1px solid var(--line);
+}
+
+.futures-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--ink-faint);
+  font-size: 8.5px;
+}
+
+.futures-empty .icon {
+  color: var(--gold);
+}
+
+@media (max-width: 900px) {
+  .futures-contract-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .futures-card {
+    border-right: 0;
+    border-bottom: 1px solid var(--line-faint);
+  }
+
+  .futures-card:last-child {
+    border-bottom: 0;
+  }
+
+  .futures-card > p {
+    min-height: 0;
+  }
+
+  .futures-exposure {
+    display: none;
+  }
+}

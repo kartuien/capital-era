@@ -1,0 +1,412 @@
+/**
+ * 决策事件牌库。
+ * ------------------------------------------------------------------
+ * 这些不是被动新闻，而是会暂停在“待你拍板”队列里的商业事件。
+ * 每个选项都连接真实状态效果；不会凭空生成资产或无限现金流。
+ */
+import { COUNTRY_BY_ID } from './countries.js';
+import { INDUSTRY_BY_ID } from './industries.js';
+
+const companyName = (ctx) => ctx.company?.name ?? '你的企业';
+const rivalName = (ctx) => ctx.rival?.name ?? '竞争对手';
+const countryName = (ctx) => COUNTRY_BY_ID[ctx.countryId]?.shortName ?? '重点市场';
+const industryName = (ctx) => INDUSTRY_BY_ID[ctx.industryId]?.shortName ?? '核心产业';
+
+export const DECISION_EVENTS = Object.freeze([
+  {
+    id: 'inauguration',
+    title: '第一份董事长授权',
+    eyebrow: 'DAY ONE',
+    tone: 'positive',
+    target: 'none',
+    text: () => '董事会把新世界的首份授权书放到你面前。窗外是还没有被写进报表的城市，桌上只有三个选项：稳一点、快一点，或者先听听经理们怎么说。',
+    choices: [
+      { id: 'steady', label: '先稳住现金流', description: '给集团留出安全垫，董事会对你更放心。', effects: [{ type: 'board', amount: 3 }, { type: 'prestige', amount: 1 }] },
+      { id: 'expand', label: '先抢一块市场', description: '支付 2M¤ 启动营销与渠道，换取短期需求机会。', cost: 2, effects: [{ type: 'market', demandPct: 0.08, months: 4 }, { type: 'prestige', amount: 1 }] },
+      { id: 'listen', label: '让经理团队先提案', description: '不花钱，获得一点治理声望，但错过先手。', effects: [{ type: 'board', amount: 1 }, { type: 'prestige', amount: 2 }] },
+    ],
+  },
+  {
+    id: 'viral-product',
+    title: '产品突然爆红',
+    eyebrow: 'VIRAL MOMENT',
+    tone: 'positive',
+    target: 'company',
+    condition: (state, ctx) => Boolean(ctx.company),
+    text: (ctx) => `${companyName(ctx)}的一款产品在短视频平台被疯狂转发。订单像潮水一样涌来，经销商在门口排队，工厂却只有一条产线能临时加班。`,
+    choices: [
+      { id: 'pour-fuel', label: '砸钱扩产，趁热打铁', description: '投入 4M¤ 临时扩产，品牌与产能短期提升。', cost: 4, effects: [{ type: 'company', field: 'brand', amount: 4 }, { type: 'company', field: 'capacity', multiplier: 1.08 }, { type: 'prestige', amount: 2 }] },
+      { id: 'ride-wave', label: '控制节奏，保住毛利', description: '不追产能，收取 2M¤ 渠道预付款，品牌小幅提升。', effects: [{ type: 'cash', amount: 2 }, { type: 'company', field: 'brand', amount: 1 }] },
+      { id: 'stay-disciplined', label: '按原计划经营', description: '不因短期热度改变资本配置。', effects: [{ type: 'board', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'poach-manager',
+    title: '对手来挖你的经理',
+    eyebrow: 'TALENT WAR',
+    tone: 'warning',
+    target: 'rival',
+    condition: (state, ctx) => Boolean(ctx.company?.manager && ctx.rival),
+    text: (ctx) => `${rivalName(ctx)}给${companyName(ctx)}的经理开出了双倍薪水。对方还没有签字，但你的团队已经在猜谁会是下一个。`,
+    choices: [
+      { id: 'counter-offer', label: '加薪留人', description: '支付 3M¤ 留任奖金，经理留下，董事会略感不满。', cost: 3, effects: [{ type: 'company', field: 'efficiency', amount: 0.015 }, { type: 'board', amount: -2 }, { type: 'relation', amount: -4 }] },
+      { id: 'let-go', label: '让他走，内部提拔', description: '节省现金，短期效率下降，但组织更有上升空间。', effects: [{ type: 'company', field: 'managerLose', amount: 1 }, { type: 'company', field: 'efficiency', amount: -0.025 }, { type: 'prestige', amount: 1 }] },
+      { id: 'poach-back', label: '反挖对方一名经理', description: '以 2M¤ 签约金反击，关系恶化但能力补位。', cost: 2, effects: [{ type: 'company', field: 'efficiency', amount: 0.008 }, { type: 'relation', amount: -10 }, { type: 'company', field: 'brand', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'supplier-fire',
+    title: '上游供应商起火',
+    eyebrow: 'SUPPLY SHOCK',
+    tone: 'negative',
+    target: 'company',
+    condition: (state, ctx) => Boolean(ctx.company),
+    text: (ctx) => `一场火灾让${companyName(ctx)}的关键供应商停产。采购团队说，现货市场还有货，但价格已经涨了三成。`,
+    choices: [
+      { id: 'buy-spot', label: '高价抢现货', description: '支付 3M¤ 紧急采购，避免停产。', cost: 3, effects: [{ type: 'company', field: 'costIndex', amount: 0.015 }] },
+      { id: 'switch-supplier', label: '切换备用供应商', description: '支付 1M¤ 认证费，质量略降，但供应恢复。', cost: 1, effects: [{ type: 'company', field: 'quality', amount: -2 }, { type: 'company', field: 'costIndex', amount: -0.01 }] },
+      { id: 'pass-cost', label: '把成本转嫁给客户', description: '不花钱，但短期需求下降、品牌受损。', effects: [{ type: 'company', field: 'brand', amount: -2 }, { type: 'market', pricePct: 0.06, demandPct: -0.06, months: 3 }] },
+    ],
+  },
+  {
+    id: 'tax-audit',
+    title: '税务稽查敲门',
+    eyebrow: 'COMPLIANCE',
+    tone: 'warning',
+    target: 'country',
+    condition: (state) => ruleEnabledSafe(state, 'corporateTax'),
+    text: (ctx) => `${countryName(ctx)}税务部门要求调阅集团过去三年的跨境关联交易。财务董事建议尽快处理，别让一张罚单变成头条。`,
+    choices: [
+      { id: 'settle', label: '补税和解', description: '支付 4M¤ 罚款与补税，避免升级。', cost: 4, effects: [{ type: 'board', amount: 1 }] },
+      { id: 'fight', label: '聘请律师抗辩', description: '支付 2M¤，有机会完全胜诉，也可能被重罚。', cost: 2, risk: { chance: 0.55, success: [{ type: 'prestige', amount: 2 }], fail: [{ type: 'cash', amount: -6 }, { type: 'board', amount: -3 }] } },
+      { id: 'compliance', label: '建立合规体系', description: '支付 1M¤，长期降低治理风险。', cost: 1, effects: [{ type: 'board', amount: 2 }, { type: 'prestige', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'port-strike',
+    title: '港口罢工',
+    eyebrow: 'LOGISTICS',
+    tone: 'negative',
+    target: 'country',
+    text: (ctx) => `${countryName(ctx)}的主要港口爆发罢工，集装箱在锚地排队。你的海外订单如果不能按时交付，客户会立刻转向竞争对手。`,
+    choices: [
+      { id: 'air-freight', label: '改走空运', description: '支付 3M¤ 的空运溢价，保住交付。', cost: 3, effects: [{ type: 'company', field: 'brand', amount: 2 }] },
+      { id: 'wait', label: '等待港口恢复', description: '节省现金，但短期需求与品牌受损。', effects: [{ type: 'market', demandPct: -0.08, months: 2 }, { type: 'company', field: 'brand', amount: -1 }] },
+      { id: 'reroute', label: '改道邻国港口', description: '支付 1M¤，增加运输距离，但维持供应。', cost: 1, effects: [{ type: 'market', demandPct: -0.03, months: 1 }] },
+    ],
+  },
+  {
+    id: 'hostile-rumor',
+    title: '敌意收购传闻',
+    eyebrow: 'M&A RUMOR',
+    tone: 'warning',
+    target: 'rival',
+    condition: (state, ctx) => Boolean(ctx.rival),
+    text: (ctx) => `市场传闻${rivalName(ctx)}正在评估对你的核心企业发起敌意收购。股价先跌为敬，银行也打来电话询问“是否需要聊聊”。`,
+    choices: [
+      { id: 'buyback', label: '回购股份，稳住市场', description: '支付 4M¤ 回购，提升控制权与信心。', cost: 4, effects: [{ type: 'board', amount: 3 }, { type: 'prestige', amount: 2 }] },
+      { id: 'deny', label: '公开否认，专注经营', description: '不花钱，但市场猜疑持续。', effects: [{ type: 'board', amount: -1 }, { type: 'prestige', amount: -1 }] },
+      { id: 'counter', label: '反向接触对方股东', description: '支付 2M¤ 情报费，关系恶化，但获得谈判筹码。', cost: 2, effects: [{ type: 'relation', amount: -8 }, { type: 'board', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'meme-stock',
+    title: '散户把股价推上天',
+    eyebrow: 'MARKET MANIA',
+    tone: 'positive',
+    target: 'none',
+    text: () => `社交平台上突然出现“资本时代最被低估的集团”话题，散户资金涌入，估值在几天内脱离基本面。投行建议你“趁窗口做点什么”。`,
+    choices: [
+      { id: 'issue', label: '趁机发行新股', description: '获得 6M¤ 现金，但稀释控制权、董事会不满。', effects: [{ type: 'cash', amount: 6 }, { type: 'board', amount: -3 }, { type: 'prestige', amount: -1 }] },
+      { id: 'buyback', label: '回购并公开唱多', description: '支付 3M¤，短期估值与声望提升。', cost: 3, effects: [{ type: 'prestige', amount: 3 }, { type: 'board', amount: 1 }] },
+      { id: 'ignore', label: '不参与泡沫', description: '什么也不做，等待情绪回落。', effects: [{ type: 'board', amount: 2 }] },
+    ],
+  },
+  {
+    id: 'patent-troll',
+    title: '专利流氓发来律师函',
+    eyebrow: 'IP DISPUTE',
+    tone: 'warning',
+    target: 'company',
+    condition: (state, ctx) => Boolean(ctx.company && (ctx.company.technology ?? 0) > 40),
+    text: (ctx) => `一家从未听说过的公司声称${companyName(ctx)}侵犯了其“商业方法专利”，索赔 5M¤。法务部怀疑对方只是想被收购。`,
+    choices: [
+      { id: 'settle', label: '花钱和解', description: '支付 2M¤，快速了结。', cost: 2, effects: [{ type: 'board', amount: 1 }] },
+      { id: 'fight', label: '打到底', description: '支付 1M¤ 诉讼费，胜负各半。', cost: 1, risk: { chance: 0.62, success: [{ type: 'prestige', amount: 2 }, { type: 'company', field: 'technology', amount: 1 }], fail: [{ type: 'cash', amount: -4 }, { type: 'board', amount: -2 }] } },
+      { id: 'cross-license', label: '交叉授权', description: '支付 1M¤，与对方建立技术合作。', cost: 1, effects: [{ type: 'company', field: 'technology', amount: 0.8 }, { type: 'relation', amount: 3 }] },
+    ],
+  },
+  {
+    id: 'family-wedding',
+    title: '家族婚礼与商业圈',
+    eyebrow: 'FAMILY AFFAIR',
+    tone: 'neutral',
+    target: 'none',
+    condition: (state) => ruleEnabledSafe(state, 'familySuccession'),
+    text: () => `家族里最受宠的晚辈要办一场盛大婚礼。半个商业圈都会到场——这既是人情，也是资本社交。`,
+    choices: [
+      { id: 'grand', label: '大办，借机扩圈', description: '花费 4M¤，声望与关系提升。', cost: 4, effects: [{ type: 'prestige', amount: 4 }, { type: 'board', amount: 1 }, { type: 'relation', amount: 6 }] },
+      { id: 'modest', label: '低调家宴', description: '花费 1M¤，家族满意，商业圈无感。', cost: 1, effects: [{ type: 'prestige', amount: 1 }, { type: 'board', amount: 1 }] },
+      { id: 'skip', label: '让新人自己决定', description: '不花钱，但家族成员略感失望。', effects: [{ type: 'prestige', amount: -1 }] },
+    ],
+  },
+  {
+    id: 'heir-demand',
+    title: '继承人要求更多权力',
+    eyebrow: 'SUCCESSION',
+    tone: 'warning',
+    target: 'none',
+    condition: (state) => ruleEnabledSafe(state, 'familySuccession') && (state.player?.family?.members?.length ?? 0) > 1,
+    text: () => `家族里最有能力的继承人走进办公室，要求进入董事会并负责一块真正的业务。他说：“我不想只做一个等待接班的姓氏。”`,
+    choices: [
+      { id: 'promote', label: '给他一个业务板块', description: '家族声望提升，董事会短期不安。', effects: [{ type: 'prestige', amount: 3 }, { type: 'board', amount: -2 }, { type: 'familyAbility', amount: 3 }] },
+      { id: 'slow-track', label: '安排在董事会观察', description: '平衡治理与家族关系。', effects: [{ type: 'board', amount: 1 }, { type: 'familyAbility', amount: 1 }] },
+      { id: 'refuse', label: '还不是时候', description: '维护权威，但继承人不满。', effects: [{ type: 'prestige', amount: -2 }, { type: 'familyAbility', amount: -1 }] },
+    ],
+  },
+  {
+    id: 'strike',
+    title: '工厂罢工',
+    eyebrow: 'LABOR',
+    tone: 'negative',
+    target: 'company',
+    condition: (state, ctx) => Boolean(ctx.company),
+    text: (ctx) => `${companyName(ctx)}的工人要求加薪并改善轮班制度。工会代表说，如果今天谈不拢，明天生产线就会停。`,
+    choices: [
+      { id: 'raise', label: '加薪并改善福利', description: '支付 2M¤，员工士气与产能恢复。', cost: 2, effects: [{ type: 'company', field: 'efficiency', amount: 0.02 }, { type: 'prestige', amount: 1 }, { type: 'board', amount: -1 }] },
+      { id: 'negotiate', label: '谈判折中', description: '支付 1M¤，短期部分停产。', cost: 1, effects: [{ type: 'company', field: 'capacity', multiplier: 0.97 }, { type: 'company', field: 'efficiency', amount: -0.005 }] },
+      { id: 'replace', label: '强硬替换临时工', description: '不花钱，但品牌与声誉受损。', effects: [{ type: 'company', field: 'capacity', multiplier: 0.94 }, { type: 'prestige', amount: -3 }, { type: 'board', amount: -1 }] },
+    ],
+  },
+  {
+    id: 'rival-bankruptcy',
+    title: '对手突然倒下',
+    eyebrow: 'DISTRESSED ASSET',
+    tone: 'positive',
+    target: 'rival',
+    condition: (state, ctx) => Boolean(ctx.rival),
+    text: (ctx) => `${rivalName(ctx)}的一家核心子公司资金链断裂，正在寻找白衣骑士。资产不错，价格也“很有诚意”，但整合需要现金。`,
+    choices: [
+      { id: 'buy', label: '收购资产', description: '支付 5M¤，获得市场机会与声望。', cost: 5, effects: [{ type: 'market', demandPct: 0.1, months: 5 }, { type: 'prestige', amount: 3 }, { type: 'relation', amount: -6 }] },
+      { id: 'minority', label: '只买少数股权', description: '支付 2M¤，保留选择权。', cost: 2, effects: [{ type: 'relation', amount: 5 }, { type: 'board', amount: 1 }] },
+      { id: 'pass', label: '不接盘', description: '现金为王，等待更清晰的机会。', effects: [{ type: 'board', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'green-subsidy',
+    title: '绿色产业补贴窗口',
+    eyebrow: 'POLICY WINDOW',
+    tone: 'positive',
+    target: 'company',
+    condition: (state, ctx) => Boolean(ctx.company),
+    text: (ctx) => `${countryName(ctx)}推出绿色制造补贴，${companyName(ctx)}符合申请条件：先投入，后按设备投资返还一部分。`,
+    choices: [
+      { id: 'invest', label: '申请并升级设备', description: '支付 4M¤，获得技术、品质与声誉提升。', cost: 4, effects: [{ type: 'company', field: 'technology', amount: 2 }, { type: 'company', field: 'quality', amount: 2 }, { type: 'prestige', amount: 2 }] },
+      { id: 'small', label: '小规模试点', description: '支付 1M¤，小幅提升效率。', cost: 1, effects: [{ type: 'company', field: 'efficiency', amount: 0.01 }] },
+      { id: 'skip', label: '不申请', description: '避免资本开支，保持现金。', effects: [{ type: 'board', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'consumer-boycott',
+    title: '消费者发起抵制',
+    eyebrow: 'BRAND CRISIS',
+    tone: 'negative',
+    target: 'company',
+    condition: (state, ctx) => Boolean(ctx.company),
+    text: (ctx) => `一段关于${companyName(ctx)}供应链的负面视频冲上热搜。评论区要求解释，渠道商开始观望。`,
+    choices: [
+      { id: 'apologize', label: '公开道歉并赔偿', description: '支付 2M¤，品牌恢复但短期需求下降。', cost: 2, effects: [{ type: 'company', field: 'brand', amount: 2 }, { type: 'market', demandPct: -0.04, months: 2 }] },
+      { id: 'deny', label: '强硬否认', description: '不花钱，风险更高。', risk: { chance: 0.45, success: [{ type: 'board', amount: 1 }], fail: [{ type: 'company', field: 'brand', amount: -5 }, { type: 'market', demandPct: -0.12, months: 4 }] } },
+      { id: 'discount', label: '打折促销挽回', description: '支付 1M¤，短期销量优先。', cost: 1, effects: [{ type: 'cash', amount: 2 }, { type: 'company', field: 'brand', amount: -1 }] },
+    ],
+  },
+  {
+    id: 'bank-call',
+    title: '银行要求提前还款',
+    eyebrow: 'CREDIT SQUEEZE',
+    tone: 'negative',
+    target: 'none',
+    condition: (state) => (state.world.groups[state.player?.groupId]?.debt ?? 0) > 5,
+    text: () => `合作银行突然收紧授信，要求你在本季度内提前偿还一部分贷款。财务董事说，账上现金够撑，但会挤占投资预算。`,
+    choices: [
+      { id: 'repay', label: '提前偿还', description: '支付 4M¤，负债下降，信用改善。', cost: 4, effects: [{ type: 'debt', amount: -4 }, { type: 'board', amount: 2 }] },
+      { id: 'renegotiate', label: '谈判展期', description: '支付 1M¤ 手续费，维持现金流。', cost: 1, effects: [{ type: 'debt', amount: 0.6 }, { type: 'board', amount: -1 }] },
+      { id: 'refuse', label: '拒绝并寻找新银行', description: '短期现金保留，但关系恶化。', effects: [{ type: 'prestige', amount: -1 }, { type: 'board', amount: -2 }] },
+    ],
+  },
+  {
+    id: 'fx-shock',
+    title: '汇率闪崩',
+    eyebrow: 'FX VOLATILITY',
+    tone: 'warning',
+    target: 'country',
+    condition: (state) => ruleEnabledSafe(state, 'foreignExchange'),
+    text: (ctx) => `${countryName(ctx)}货币在一个交易日内剧烈波动。财务团队连夜计算海外子公司的折算损失。`,
+    choices: [
+      { id: 'hedge', label: '立即套期保值', description: '支付 2M¤，锁定汇率。', cost: 2, effects: [{ type: 'board', amount: 1 }] },
+      { id: 'ride', label: '持有敞口', description: '不花钱，可能获益也可能受损。', risk: { chance: 0.5, success: [{ type: 'cash', amount: 3 }], fail: [{ type: 'cash', amount: -4 }] } },
+      { id: 'natural', label: '用本地收入自然对冲', description: '调整海外资金安排，稳定性提升。', effects: [{ type: 'prestige', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'tech-leak',
+    title: '研发资料外泄',
+    eyebrow: 'IP LEAK',
+    tone: 'negative',
+    target: 'company',
+    condition: (state, ctx) => Boolean(ctx.company && (ctx.company.technology ?? 0) > 35),
+    text: (ctx) => `${companyName(ctx)}的下一代产品图纸出现在竞争对手的供应商群里。安全团队怀疑有内鬼。`,
+    choices: [
+      { id: 'secure', label: '全面安全整改', description: '支付 2M¤，堵住漏洞，技术资产恢复。', cost: 2, effects: [{ type: 'company', field: 'technology', amount: 1 }, { type: 'board', amount: 1 }] },
+      { id: 'pursue', label: '法律追责', description: '支付 1M¤，可能获得赔偿。', cost: 1, risk: { chance: 0.55, success: [{ type: 'cash', amount: 3 }, { type: 'prestige', amount: 1 }], fail: [{ type: 'company', field: 'technology', amount: -2 }] } },
+      { id: 'accelerate', label: '提前发布下一代', description: '不追责，抢时间窗口。', effects: [{ type: 'company', field: 'technology', amount: 1.5 }, { type: 'company', field: 'quality', amount: -1 }] },
+    ],
+  },
+  {
+    id: 'tariff-shift',
+    title: '贸易关税突然调整',
+    eyebrow: 'TRADE POLICY',
+    tone: 'warning',
+    target: 'country',
+    condition: (state) => ruleEnabledSafe(state, 'internationalTrade'),
+    text: (ctx) => `${countryName(ctx)}宣布调整进口关税。你的海外订单利润被重新计算，供应链团队建议尽快调整。`,
+    choices: [
+      { id: 'lobby', label: '联合商会游说', description: '支付 2M¤，争取过渡期。', cost: 2, effects: [{ type: 'relation', amount: 5 }, { type: 'board', amount: 1 }] },
+      { id: 'localize', label: '加快本地化生产', description: '支付 3M¤，长期降低关税暴露。', cost: 3, effects: [{ type: 'company', field: 'capacity', multiplier: 1.05 }, { type: 'prestige', amount: 2 }] },
+      { id: 'absorb', label: '自己吸收关税', description: '短期利润受损，客户关系稳定。', effects: [{ type: 'cash', amount: -2 }, { type: 'company', field: 'brand', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'celebrity-scandal',
+    title: '代言人翻车',
+    eyebrow: 'BRAND RISK',
+    tone: 'negative',
+    target: 'company',
+    condition: (state, ctx) => Boolean(ctx.company),
+    text: (ctx) => `${companyName(ctx)}的品牌代言人陷入争议。公关团队在两套方案之间犹豫：切割，还是赌公众健忘？`,
+    choices: [
+      { id: 'cut', label: '立即解约', description: '支付 2M¤ 违约金，品牌止损。', cost: 2, effects: [{ type: 'company', field: 'brand', amount: 1 }] },
+      { id: 'wait', label: '观望', description: '不花钱，风险自担。', risk: { chance: 0.5, success: [{ type: 'board', amount: 1 }], fail: [{ type: 'company', field: 'brand', amount: -4 }, { type: 'market', demandPct: -0.06, months: 3 }] } },
+      { id: 'double', label: '加倍投放', description: '支付 1M¤，赌争议带来流量。', cost: 1, risk: { chance: 0.4, success: [{ type: 'company', field: 'brand', amount: 2 }, { type: 'cash', amount: 2 }], fail: [{ type: 'company', field: 'brand', amount: -3 }] } },
+    ],
+  },
+  {
+    id: 'insider-tip',
+    title: '一个不该听到的消息',
+    eyebrow: 'GREY ZONE',
+    tone: 'warning',
+    target: 'rival',
+    condition: (state, ctx) => Boolean(ctx.rival),
+    text: (ctx) => `一位投行朋友在酒局上暗示，${rivalName(ctx)}即将被收购，消息还没有公开。你可以交易，也可以把消息交给合规部门。`,
+    choices: [
+      { id: 'trade', label: '悄悄建仓', description: '支付 3M¤，高风险高回报。', cost: 3, risk: { chance: 0.5, success: [{ type: 'cash', amount: 7 }, { type: 'board', amount: -1 }], fail: [{ type: 'cash', amount: -5 }, { type: 'prestige', amount: -4 }, { type: 'board', amount: -3 }] } },
+      { id: 'report', label: '交给合规部门', description: '放弃收益，换取治理声誉。', effects: [{ type: 'prestige', amount: 2 }, { type: 'board', amount: 2 }] },
+      { id: 'ignore', label: '当没听见', description: '不参与，也不举报。', effects: [{ type: 'board', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'overseas-invite',
+    title: '海外合作伙伴的邀请',
+    eyebrow: 'GLOBAL DOOR',
+    tone: 'positive',
+    target: 'country',
+    condition: (state) => ruleEnabledSafe(state, 'internationalTrade'),
+    text: (ctx) => `${countryName(ctx)}一家本地集团邀请你共同进入其市场，条件是先投入一笔渠道建设费。对方说：“这里的机会比你想的大。”`,
+    choices: [
+      { id: 'enter', label: '接受邀请', description: '支付 4M¤，获得该市场需求机会。', cost: 4, effects: [{ type: 'market', demandPct: 0.12, months: 6 }, { type: 'relation', amount: 8 }] },
+      { id: 'pilot', label: '先做小规模试点', description: '支付 1M¤，风险有限。', cost: 1, effects: [{ type: 'market', demandPct: 0.04, months: 3 }] },
+      { id: 'decline', label: '保持观望', description: '不投入，保留现金。', effects: [{ type: 'board', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'casino-bet',
+    title: '董事长的私人牌局',
+    eyebrow: 'HIGH STAKES',
+    tone: 'warning',
+    target: 'none',
+    text: () => `一位老牌工业家邀请你参加一场私人牌局。筹码不小，席间还可能谈到资产出售和下一次合作。`,
+    choices: [
+      { id: 'play', label: '上桌', description: '支付 3M¤，可能赢得现金与关系，也可能空手而归。', cost: 3, risk: { chance: 0.48, success: [{ type: 'cash', amount: 6 }, { type: 'relation', amount: 8 }], fail: [{ type: 'cash', amount: -2 }, { type: 'prestige', amount: -1 }] } },
+      { id: 'observe', label: '只聊天，不下注', description: '收集情报，不承担风险。', effects: [{ type: 'relation', amount: 3 }] },
+      { id: 'leave', label: '礼貌离席', description: '不参与任何灰色交易。', effects: [{ type: 'board', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'factory-fire',
+    title: '工厂起火',
+    eyebrow: 'OPERATIONS',
+    tone: 'negative',
+    target: 'company',
+    condition: (state, ctx) => Boolean(ctx.company),
+    text: (ctx) => `${companyName(ctx)}的一座工厂发生火灾。没有人员死亡，但一条核心产线停摆，客户开始询问交付。`,
+    choices: [
+      { id: 'rebuild', label: '立即重建', description: '支付 4M¤，恢复产能并升级安全。', cost: 4, effects: [{ type: 'company', field: 'capacity', multiplier: 0.97 }, { type: 'company', field: 'quality', amount: 1 }, { type: 'prestige', amount: 1 }] },
+      { id: 'insurance', label: '走保险，等待理赔', description: '短期产能下降，现金压力较小。', effects: [{ type: 'company', field: 'capacity', multiplier: 0.9 }, { type: 'board', amount: -1 }] },
+      { id: 'outsource', label: '外包生产', description: '支付 2M¤，保住交付但成本上升。', cost: 2, effects: [{ type: 'company', field: 'costIndex', amount: 0.02 }] },
+    ],
+  },
+  {
+    id: 'media-interview',
+    title: '财经杂志封面专访',
+    eyebrow: 'MEDIA',
+    tone: 'positive',
+    target: 'none',
+    text: () => `一本财经杂志想让你做封面专访，主题是“下一代全球商业集团”。记者准备了几个尖锐问题，包括负债、家族和海外扩张。`,
+    choices: [
+      { id: 'bold', label: '谈野心与全球布局', description: '声望提升，但承诺会被市场记住。', effects: [{ type: 'prestige', amount: 4 }, { type: 'board', amount: -1 }] },
+      { id: 'cautious', label: '只谈经营与现金流', description: '稳健，董事会满意。', effects: [{ type: 'board', amount: 2 }] },
+      { id: 'decline', label: '婉拒采访', description: '保持低调，不制造额外预期。', effects: [{ type: 'prestige', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'corn-squeeze',
+    title: '玉米期货逼空',
+    eyebrow: 'COMMODITY SQUEEZE',
+    tone: 'warning',
+    target: 'industry',
+    condition: (state, ctx) => ctx.industryId === 'agriculture' || ctx.industryId === 'food',
+    text: (ctx) => `${industryName(ctx)}市场出现逼空行情。玉米价格一周内跳涨，持仓者开始追加保证金，食品企业则在抢购现货。`,
+    choices: [
+      { id: 'hedge', label: '买入套保', description: '支付 2M¤ 保证金，锁定成本。', cost: 2, effects: [{ type: 'board', amount: 1 }, { type: 'company', field: 'costIndex', amount: -0.01 }] },
+      { id: 'speculate', label: '反手做多', description: '支付 3M¤，可能大赚也可能被套。', cost: 3, risk: { chance: 0.45, success: [{ type: 'cash', amount: 8 }, { type: 'prestige', amount: 2 }], fail: [{ type: 'cash', amount: -6 }, { type: 'board', amount: -3 }] } },
+      { id: 'pass', label: '不碰期货', description: '专注实业，规避风险。', effects: [{ type: 'board', amount: 1 }] },
+    ],
+  },
+  {
+    id: 'charity-gala',
+    title: '慈善晚宴的邀请函',
+    eyebrow: 'REPUTATION',
+    tone: 'neutral',
+    target: 'none',
+    text: () => `城市里最有权势的一群人将出席一场慈善晚宴。主办方希望你的家族担任主赞助人，媒体和政商关系都会到场。`,
+    choices: [
+      { id: 'sponsor', label: '担任主赞助人', description: '支付 3M¤，声望与关系提升。', cost: 3, effects: [{ type: 'prestige', amount: 4 }, { type: 'relation', amount: 5 }] },
+      { id: 'donate', label: '普通捐赠', description: '支付 1M¤，保持体面。', cost: 1, effects: [{ type: 'prestige', amount: 1 }] },
+      { id: 'skip', label: '不出席', description: '节省现金，但错过社交机会。', effects: [{ type: 'prestige', amount: -1 }] },
+    ],
+  },
+  {
+    id: 'succession-drama',
+    title: '继承人之争上头条',
+    eyebrow: 'FAMILY DRAMA',
+    tone: 'warning',
+    target: 'none',
+    condition: (state) => ruleEnabledSafe(state, 'familySuccession') && (state.player?.family?.members?.length ?? 0) >= 3,
+    text: () => `媒体拍到你家族两位年轻成员在同一场活动上互不理睬。“继承人之争”的标题占据财经头条，董事会开始担心治理稳定性。`,
+    choices: [
+      { id: 'settle', label: '召开家族会议', description: '支付 1M¤，公开确立继承规则。', cost: 1, effects: [{ type: 'prestige', amount: 2 }, { type: 'board', amount: 2 }, { type: 'familyAbility', amount: 2 }] },
+      { id: 'ignore', label: '不回应传闻', description: '短期市场猜测继续。', effects: [{ type: 'board', amount: -1 }, { type: 'prestige', amount: -1 }] },
+      { id: 'choose', label: '公开指定接班人', description: '稳定预期，但其他成员不满。', effects: [{ type: 'board', amount: 3 }, { type: 'prestige', amount: -1 }, { type: 'familyAbility', amount: 1 }] },
+    ],
+  },
+]);
+
+function ruleEnabledSafe(state, ruleId) {
+  // 避免 data 层直接依赖 settings 的运行时函数，保持牌库可独立导入。
+  const config = state.config;
+  return Boolean(config?.rules?.core?.[ruleId] || config?.rules?.extended?.[ruleId] || config?.rules?.advanced?.[ruleId]);
+}
+
+export const DECISION_EVENT_BY_ID = Object.freeze(
+  Object.fromEntries(DECISION_EVENTS.map((event) => [event.id, event])),
+);
