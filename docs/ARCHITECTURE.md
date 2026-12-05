@@ -1201,3 +1201,32 @@ stockQuote / tradingPortfolio
 
 - `phase4-trading-test`：模式配置、报价、买卖、价格历史、物业、JSON 导入；
 - `phase4-trading-ui-check`：向导进入、交易台、买入/卖出弹窗、持仓、物业买入。
+
+## 16.12 公司现金与资金归集
+
+```text
+markets.js
+  公司净利润 → company.cash / company.equity
+        ↓
+liquidity / labor
+  工资从 company.cash 支出，并计入当月成本
+        ↓
+finance.js / applyCompanyPayout
+  分红 → 股东现金；公司留存剩余利润
+        ↓
+finance.js / sweepExcessCompanyCash
+  超额现金 35% → group.cash
+        ↓
+selectors.playerSnapshot
+  companyCash / totalCash / group.cash
+```
+
+- `company.cash` 是子公司可支配现金，`group.cash` 是母公司可动用现金；
+- `sweepExcessCompanyCash` 仅在玩家集团的月度非 prime 结算执行；
+- 营运保留金为 `max(1.5, 月度成本 × 0.65)`；
+- 归集同时减少公司现金/权益、增加母公司现金，合并资产不变；
+- `group.monthly.cashSweep` 记录当月归集；
+- `playerSnapshot.companyCash` 与 `totalCash` 供 UI 展示并表现金；
+- 新建企业初始现金为 `max(1.2, assets × 0.12)`，避免工资支付把现金立即打到零。
+
+回归测试：`tools/phase4-cash-test.mjs`。

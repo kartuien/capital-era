@@ -83,6 +83,7 @@ export function playerSnapshot(state) {
   const indexPrevious = marketSeries.length > 1 ? marketSeries.at(-2).y : indexValue;
   const indexChange = indexPrevious > 0 ? indexValue / indexPrevious - 1 : 0;
   const objectives = state.player.objectives ?? [];
+  const companyCash = companies.reduce((total, company) => total + Math.max(0, company.cash ?? 0), 0);
   return {
     group,
     companies,
@@ -90,6 +91,8 @@ export function playerSnapshot(state) {
     rank: groupRank(state, group.id),
     rankChange: 0,
     cash: group.cash,
+    companyCash,
+    totalCash: group.cash + companyCash,
     debt: group.debt,
     assets: group.assets,
     liabilities: group.liabilities,

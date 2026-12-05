@@ -62,13 +62,13 @@ function renderCapitalPosition(state, player) {
     </div>
     <div class="capital-big-number"><span>集团净值</span><strong>${formatMoney(player.netWorth)}</strong><small>第 ${player.rank} 位</small></div>
     <div class="capital-position__grid">
-      <div><span>现金</span><strong>${formatMoney(player.cash)}</strong></div>
+      <div><span>集团现金</span><strong>${formatMoney(player.cash)}</strong></div>
       <div><span>总资产</span><strong>${formatMoney(player.assets)}</strong></div>
       <div><span>总负债</span><strong>${formatMoney(player.liabilities)}</strong></div>
       <div><span>集团债务</span><strong>${formatMoney(player.debt)}</strong></div>
     </div>
     <div class="capital-position__bar"><span class="debt"></span><span class="equity"></span></div>
-    <div class="capital-position__foot"><span>资产负债率 ${formatPercent(player.leverage, 1)}</span><span>授信余量 ${formatMoney(maxBorrowing(state))}</span></div>
+    <div class="capital-position__foot"><span>子公司留存 ${formatMoney(player.companyCash ?? 0)} · 并表 ${formatMoney(player.totalCash ?? player.cash)}</span><span>授信余量 ${formatMoney(maxBorrowing(state))}</span></div>
     <div class="capital-actions">
       <button class="button button--small button--primary" data-action="open-loan" ${!ruleEnabled(state, 'bankLoans') ? 'disabled' : ''}>${icon('bank', { size: 14 })} 申请贷款</button>
       <button class="button button--small button--outline" data-action="open-repay" ${!ruleEnabled(state, 'bankLoans') ? 'disabled' : ''}>提前还款</button>
@@ -150,6 +150,7 @@ function renderCashFlow(state, player) {
       <div><span>在建项目资本</span><strong>${formatMoney(projectCapital)}</strong><small>${(group.projects ?? []).length} 个项目</small></div>
       <div><span>利息支出</span><strong>${formatMoney(group.monthly?.interest ?? 0)}</strong><small>有效利率 ${formatPercent(group.monthly?.effectiveInterestRate ?? 0, 2)}</small></div>
       <div><span>税费与分红</span><strong>${formatMoney((group.monthly?.tax ?? 0) + (group.monthly?.dividends ?? 0))}</strong><small>税 ${formatMoney(group.monthly?.tax ?? 0)} · 分红 ${formatMoney(group.monthly?.dividends ?? 0)}</small></div>
+      <div><span>子公司资金归集</span><strong class="positive">${formatMoney(group.monthly?.cashSweep ?? 0, { sign: true })}</strong><small>超出营运保留金的现金回流集团</small></div>
     </div>
   </section>`;
 }

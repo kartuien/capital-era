@@ -77,6 +77,7 @@ function companyCard(company) {
       <div><span>利润率</span><strong class="${margin >= 0 ? 'positive' : 'negative'}">${formatPercent(margin, 1)}</strong></div>
       <div><span>产能利用</span><strong>${formatPercent(company.utilization ?? 0, 0)}</strong></div>
     </div>
+    <div class="company-card__cash"><span>留存现金 <strong>${formatMoney(company.cash ?? 0)}</strong></span><span class="${(company.monthly?.profit ?? 0) >= 0 ? 'positive' : 'negative'}">本月净利 ${formatMoney(company.monthly?.profit ?? 0, { sign: true })}</span></div>
     <div class="company-card__capacity">
       <span>产能利用</span>${progress(company.utilization ?? 0, { tone: (company.utilization ?? 0) > 0.7 ? 'green' : 'gold' })}
     </div>

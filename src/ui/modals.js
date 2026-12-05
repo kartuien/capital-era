@@ -243,6 +243,8 @@ export function renderCompanyModal(state, modal) {
         <span class="eyebrow">OPERATING PROFILE</span>
         <div class="info-list">
           <div><span>主打产品</span><strong>${escapeHtml(product?.name ?? '综合产品')}${product ? ` · 本地偏好 ${productPreference(company.regionId, product.id).toFixed(2)}×` : ''}</strong></div>
+          <div><span>公司留存现金</span><strong>${formatMoney(company.cash ?? 0)}</strong></div>
+          <div><span>本月净利 / 最近分红</span><strong>${formatMoney(company.monthly?.profit ?? 0, { sign: true })} · ${formatMoney(company.lastDividendPaid ?? 0)}</strong></div>
           <div><span>员工</span><strong>${formatNumber(company.employees, 0)} 人</strong></div>
           <div><span>品牌</span><strong>${formatNumber(company.brand, 1)} / 100</strong></div>
           <div><span>品质</span><strong>${formatNumber(company.quality, 1)} / 100</strong></div>

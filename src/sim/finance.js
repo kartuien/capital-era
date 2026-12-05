@@ -226,6 +226,25 @@ function applyCompanyPayout(state, company, group, prime) {
   return roundTo(payout, 2);
 }
 
+function sweepExcessCompanyCash(state, company, group, prime) {
+  if (prime || !group.isPlayer) return 0;
+  const costs = Math.max(company.monthly?.costs ?? 0, (company.capacity ?? 0) * (company.fixedCostRate ?? 0));
+  const reserve = Math.max(1.5, costs * 0.65);
+  const excess = (company.cash ?? 0) - reserve;
+  if (excess <= 0.4) return 0;
+  const sweep = roundTo(excess * 0.35, 2);
+  if (sweep <= 0) return 0;
+  company.cash = roundTo((company.cash ?? 0) - sweep, 2);
+  company.equity = roundTo((company.equity ?? 0) - sweep, 2);
+  company.assets = roundTo((company.liabilities ?? 0) + (company.equity ?? 0), 2);
+  // 资金归集是集团内部资产转移，公司市值随账面权益下调，避免集团净值凭空增加。
+  company.valuation = roundTo(Math.max(0, (company.valuation ?? 0) - sweep), 2);
+  company.lastCashSweep = sweep;
+  company.lastCashSweepTick = state.clock.tick;
+  group.cash = roundTo((group.cash ?? 0) + sweep, 2);
+  return sweep;
+}
+
 function updateGroupFinancials(state, group, options) {
   const { prime = false } = options;
   const companies = group.companyIds
@@ -268,6 +287,9 @@ function updateGroupFinancials(state, group, options) {
     minorityProfit += (1 - ownershipOf(company, group.id)) * (company.monthly?.profit ?? 0);
   }
 
+  const cashSweep = prime
+    ? 0
+    : companies.reduce((total, company) => total + sweepExcessCompanyCash(state, company, group, prime), 0);
   const management = refreshGroupManagement(state, group, revenue);
   const overhead = prime ? 0 : management.overhead;
   const countryBanking = state.world.countries[group.countryId]?.banking;
@@ -291,7 +313,7 @@ function updateGroupFinancials(state, group, options) {
 
   if (!prime) {
     group.cash = roundTo(
-      (group.cash ?? 0) - overhead - groupInterest + propertyIncome + depositIncome,
+      (group.cash ?? 0) + cashSweep - overhead - groupInterest + propertyIncome + depositIncome,
       2,
     );
     if (group.cash < 0) {
@@ -365,6 +387,7 @@ function updateGroupFinancials(state, group, options) {
     logistics: roundTo(logistics, 2),
     tariff: roundTo(tariff, 2),
     dividends: roundTo(dividends, 2),
+    cashSweep: roundTo(cashSweep, 2),
     propertyIncome: roundTo(propertyIncome, 2),
     depositIncome: roundTo(depositIncome, 2),
     portfolioIncome: roundTo(portfolioIncome, 2),

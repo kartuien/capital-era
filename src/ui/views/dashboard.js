@@ -103,7 +103,7 @@ function renderHero(state, player, global) {
         })}
       </div>
       <div class="hero-facts">
-        <div><span>现金</span><strong>${formatMoney(player.cash)}</strong></div>
+        <div><span>集团现金</span><strong>${formatMoney(player.cash)}</strong><small>子公司 ${formatMoney(player.companyCash ?? 0)}</small></div>
         <div><span>年化营收</span><strong>${formatMoney(player.annualizedRevenue)}</strong></div>
         <div><span>年化利润</span><strong>${formatMoney(player.annualizedProfit)}</strong></div>
         <div><span>负债率</span><strong>${formatPercent(player.debtRatio, 1)}</strong></div>
@@ -150,7 +150,7 @@ function renderMetricStrip(player) {
     ${statCard({
       label: '可动用现金',
       value: formatMoney(player.cash),
-      meta: `集团负债 ${formatMoney(player.debt)}`,
+      meta: `子公司 ${formatMoney(player.companyCash ?? 0)} · 并表 ${formatMoney(player.totalCash ?? player.cash)}`,
       iconName: 'bank',
     })}
     ${statCard({

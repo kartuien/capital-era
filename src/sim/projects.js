@@ -146,7 +146,7 @@ function createSubsidiary(state, group, project) {
     assets: roundTo(assets, 2),
     liabilities: 0,
     equity: roundTo(assets, 2),
-    cash: roundTo(assets * 0.075, 2),
+    cash: roundTo(Math.max(1.2, assets * 0.12), 2),
     valuation: roundTo(assets * 0.88, 2),
     capacity: roundTo(capacity, 2),
     nominalCapacity: roundTo(capacity, 2),

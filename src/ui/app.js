@@ -277,7 +277,7 @@ export class CapitalEraApp {
             <div class="topbar__title-row"><h1>${escapeHtml(viewMeta.label)}</h1><span class="topbar__divider"></span><span class="topbar__date" data-live-date>${escapeHtml(formatGameDate(clock))}</span><span class="topbar__mobile-date" data-live-date>${escapeHtml(formatGameDate(clock))}</span></div>
           </div>
           <div class="topbar__metrics topbar__metrics--terminal">
-            ${this.state ? `<div class="topbar-metric"><span>现金</span><strong data-terminal-metric="cash">${formatMoney(player?.cash ?? 0)}</strong></div>
+            ${this.state ? `<div class="topbar-metric" title="母公司可动用现金；子公司另持有 ${formatMoney(player?.companyCash ?? 0)}，并表 ${formatMoney(player?.totalCash ?? player?.cash ?? 0)}"><span>集团现金</span><strong data-terminal-metric="cash">${formatMoney(player?.cash ?? 0)}</strong></div>
             <div class="topbar-metric"><span>总资产</span><strong data-terminal-metric="assets">${formatMoney(player?.assets ?? 0)}</strong></div>
             <div class="topbar-metric"><span>总负债</span><strong data-terminal-metric="debt">${formatMoney(player?.debt ?? 0)}</strong></div>
             <div class="topbar-metric"><span>集团估值</span><strong data-terminal-metric="valuation">${formatMoney(player?.valuation ?? 0)}</strong></div>

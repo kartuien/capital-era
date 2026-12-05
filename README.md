@@ -8,7 +8,7 @@
 
 ![资本时代 · 集团总览](screenshots/dashboard.png)
 
-<sub>[虚拟世界地图](screenshots/world.png) · [好丽友岛战争](screenshots/war.png) · [纯炒股交易台](screenshots/trading.png) · [物业交易](screenshots/trading-property.png) · [三种经营方式](screenshots/wizard-playstyles.png) · [哈基高向导](screenshots/guide-full.png) · [极简事件模式](screenshots/minimal-guide.png) · [决策事件](screenshots/decision-event.png) · [新世界向导](screenshots/wizard-country.png) · [手机端](screenshots/mobile-overview.png)</sub>
+<sub>[虚拟世界地图](screenshots/world.png) · [好丽友岛战争](screenshots/war.png) · [纯炒股交易台](screenshots/trading.png) · [物业交易](screenshots/trading-property.png) · [企业留存现金](screenshots/companies.png) · [三种经营方式](screenshots/wizard-playstyles.png) · [哈基高向导](screenshots/guide-full.png) · [极简事件模式](screenshots/minimal-guide.png) · [决策事件](screenshots/decision-event.png) · [新世界向导](screenshots/wizard-country.png) · [手机端](screenshots/mobile-overview.png)</sub>
 
 ---
 
@@ -85,6 +85,14 @@ node tools/dev-server.mjs
 产业下增加具体产品：胡萝卜、玉米、火腿、葡萄酒；食品加工有**好丽友派**、火腿肠、胡萝卜汁、玉米脆片。其他产业也有电力、钢铁、汽车、企业软件、银行服务、远洋航运、零售渠道、药品等具体商品。
 
 每个区域有 `LOCAL TASTE` 产品偏好，例如猪猪国绿野偏爱胡萝卜和玉米，牛兰西谷地偏爱葡萄酒，咕咕鸡国偏爱火腿。偏好会影响企业市场吸引力，产品本身还有价格溢价；同一产业里的不同产品不再是同一张报表。
+
+### 公司现金、子公司留存与资金归集
+
+- 每家公司的净利润先进入**公司留存现金**，亏损时先消耗现金，再形成透支；
+- 公司现金按集团分红政策向股东分红，剩余部分留在公司；
+- 集团每月把子公司超过营运保留金的**超额现金的 35%** 归集到母公司，既保留经营缓冲，也让母公司现金能够增长；
+- 新建企业的初始营运现金提高为 `max(1.2M¤, 资产 × 12%)`，避免刚投产就因发薪把现金打到 0；
+- 顶栏改为“集团现金”，并显示子公司现金与并表现金；企业卡片和企业档案新增“留存现金”，财务中心新增“子公司资金归集”。
 
 ### 好丽友岛与咕猪战争
 
@@ -178,6 +186,7 @@ npm run test:phase4
 node tools/phase4-world-test.mjs   # 随机世界与同种子复现
 node tools/phase4-island-test.mjs  # 好丽友岛、产品偏好与战争资产查收
 node tools/phase4-trading-test.mjs # 纯炒股、股票买卖、物业与交易存档
+node tools/phase4-cash-test.mjs    # 公司现金增长、母公司资金归集、新企业营运现金
 node tools/phase4-rules-test.mjs   # 关闭系统不产生数据/收益/事件
 node tools/phase4-balance-test.mjs # 18 类经济接口巡检
 node tools/phase4-stress-test.mjs  # 10/50/100/140 家公司

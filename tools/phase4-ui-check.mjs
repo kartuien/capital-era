@@ -66,6 +66,17 @@ await wait(350);
 const warModal = await evaluate(`({ open: Boolean(document.querySelector('.war-modal')), text: document.querySelector('.war-modal h3')?.textContent, build: Boolean(document.querySelector('[data-action="open-build-company"]')) })`);
 await evaluate(`document.querySelector('[data-action="close-modal"]')?.click()`);
 await wait(200);
+await evaluate(`window.__CAPITAL_ERA__.navigate('companies')`);
+await wait(450);
+await evaluate(`document.querySelector('[data-action="open-company"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }))`);
+await wait(400);
+const companyCash = await evaluate(`({
+  modal: Boolean(document.querySelector('.modal')),
+  text: document.querySelector('.modal')?.textContent?.includes('公司留存现金'),
+  cash: window.__CAPITAL_ERA__.state.world.companies[window.__CAPITAL_ERA__.state.world.groups[window.__CAPITAL_ERA__.state.player.groupId].companyIds[0]]?.cash,
+})`);
+await evaluate(`document.querySelector('[data-action="close-modal"]')?.click()`);
+await wait(200);
 await evaluate(`window.__CAPITAL_ERA__.navigate('missions')`);
 await wait(400);
 const family = await evaluate(`(() => {
@@ -126,5 +137,5 @@ const supported = await evaluate(`({
   modalStillOpen: Boolean(document.querySelector('.war-modal')),
 })`);
 
-console.log(JSON.stringify({ overview, ranking, modal, decided, map, regionModal, countrySelected, war, warModal, family, trained, monthRefresh, warActive, supported, errors }, null, 2));
+console.log(JSON.stringify({ overview, ranking, modal, decided, map, regionModal, countrySelected, war, warModal, companyCash, family, trained, monthRefresh, warActive, supported, errors }, null, 2));
 ws.close();
