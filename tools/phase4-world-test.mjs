@@ -48,7 +48,7 @@ for (const scenario of scenarios) {
 
   check(snapshot(first) === snapshot(second), `${scenario.seed} 同种子必须复现同一世界`);
   check(Object.keys(first.world.countries).length === 7, `${scenario.seed} 必须有 7 国`);
-  check(Object.keys(first.world.regions).length === 21, `${scenario.seed} 必须有 21 区域`);
+  check(Object.keys(first.world.regions).length === 22, `${scenario.seed} 必须有 22 区域（含好丽友岛）`);
   check(Object.keys(first.world.markets).length === 70, `${scenario.seed} 必须有 70 个国家 × 产业市场`);
   check(groups.length === scenario.groups * 7 + 1, `${scenario.seed} AI 集团数量必须匹配配置`);
   check(aiGroups.every((group) => group.companyIds.length >= 1), `${scenario.seed} 每个 AI 集团至少拥有一家企业`);

@@ -37,6 +37,7 @@ import { actionUpdateStrategyPlan } from '../sim/strategyPlan.js';
 import { setFamilyHeir, trainFamilyMember } from '../sim/family.js';
 import { pendingDecisionEvents, resolveDecisionEvent } from '../sim/decisions.js';
 import { configureMinimalAutomation } from '../sim/minimal.js';
+import { supportHaoliyouWar } from '../sim/haoliyou.js';
 import {
   WIZARD_STEPS,
   buildWizardPreviewMarkup,
@@ -554,6 +555,19 @@ export class CapitalEraApp {
       case 'open-next-decision': {
         const pending = pendingDecisionEvents(this.state);
         if (pending[0]) this.openModal('decision', { decisionId: pending[0].id });
+        break;
+      }
+      case 'open-war':
+        this.openModal('war');
+        break;
+      case 'support-war': {
+        const result = supportHaoliyouWar(this.state, target.dataset.side, Number(target.dataset.amount));
+        this.addToast({ headline: result.message, severity: result.ok ? 'positive' : 'negative', source: '好丽友岛战情室' });
+        if (result.ok) {
+          this.modal = { type: 'war' };
+          this.renderScreen();
+          this.renderOverlays();
+        }
         break;
       }
       case 'resolve-decision': {

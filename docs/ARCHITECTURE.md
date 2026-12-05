@@ -1025,7 +1025,7 @@ world.js / dashboard.js / wizard preview
 ```
 
 - 完全虚构，不引用现实海岸线或第三方地图数据；
-- 七个国家、21 个经济区在 `virtualMap.js` 中固定为原创布局；
+- 七个国家、21 个常规经济区 + 好丽友岛争议区，共 22 个区域在 `virtualMap.js` / `regions.js` 中固定为原创布局；
 - 区域颜色由 `MAP_LAYERS` 和实时状态驱动，国家色作为六边形边框与标签；
 - 世界地图页使用单列大图布局，移动端保留图层横向滚动；
 - 地图不发出网络请求。
@@ -1065,7 +1065,10 @@ world.js / dashboard.js / wizard preview
 ## 16.1 新增模块
 
 ```text
-src/data/virtualMap.js     原创七国/21 六边形地图
+src/data/virtualMap.js     原创七国/22 六边形地图（含好丽友岛）
+src/data/products.js       24 个具体产品与区域口味偏好
+src/sim/haoliyou.js        好丽友岛战争、支持、资产查收
+src/ui/views/haoliyou.js   战情面板与战情室
 src/data/decisionDeck.js   28 张有选项的决策事件牌
 src/sim/decisions.js       事件触发、目标选择、效果结算、历史
 src/sim/minimal.js         极简模式的保守 L3 初始配置
@@ -1141,3 +1144,18 @@ on month
 ## 16.8 继续扩展
 
 新增决策牌只需在 `decisionDeck.js` 增加定义；新增效果类型在 `decisions.js` 的 `applyEffect` 添加分支；新增排行榜指标在 `dashboard.js` 的 `RANKING_METRICS` 添加；新增 AI 战略维度在 `refreshAIStrategy` 与决策评分中添加。
+
+## 16.9 产品与好丽友岛
+
+- `data/products.js` 定义 `PRODUCTS`、`PRODUCTS_BY_INDUSTRY`、国家/区域偏好、产品溢价；
+- 企业 `productId` 由 `chooseProductForCompany(industryId, regionId, name)` 确定性分配；
+- `markets.js` 把产品溢价乘入成交额，`consumer.js` 把区域偏好乘入企业市场吸引力；
+- `REGIONS` 包含 22 项，其中 `haoliyou-island` 带 `contested: true`；`REGIONS_BY_COUNTRY` 与 `getRegionsOfCountry` 仍只返回每国 3 个常规区域；
+- `sim/haoliyou.js` 维护 `state.world.haoliyou`，每月在 `engine.closeMonth` 调用；
+- 战争胜利会写入 `region.countryId`，并直接扣减战败方岛内企业资产；
+- 玩家可在 `haoliyou-war` 模态中出资支持一方。
+
+## 16.10 最终阶段新增测试
+
+- `phase4-island-test`：产品区域偏好、岛内建企、战争支持与资产查收；
+- `phase4-ui-check`：22 个六边形、战情室、支持按钮、月度局部刷新。

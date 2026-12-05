@@ -4,6 +4,7 @@
 import { COUNTRY_BY_ID } from '../../data/countries.js';
 import { INDUSTRY_BY_ID } from '../../data/industries.js';
 import { REGION_BY_ID } from '../../data/regions.js';
+import { productForCompany, productPreference } from '../../data/products.js';
 import {
   escapeHtml,
   formatMoney,
@@ -60,12 +61,13 @@ function renderProjectStrip(state) {
 function companyCard(company) {
   const industry = INDUSTRY_BY_ID[company.industryId];
   const country = COUNTRY_BY_ID[company.countryId];
+  const product = productForCompany(company);
   const margin = company.monthly?.margin ?? 0;
   const distressed = company.distressed || (company.distressMonths ?? 0) > 2;
   return `<article class="company-card" style="--industry-color:${industry?.color ?? '#8a7748'}">
     <div class="company-card__head">
       ${companyLogo(company, { size: 'md' })}
-      <div class="company-card__title"><span class="eyebrow">${escapeHtml(industry?.shortName ?? '')} · ${escapeHtml(country?.shortName ?? '')}</span><h3>${escapeHtml(company.name)}</h3></div>
+      <div class="company-card__title"><span class="eyebrow">${escapeHtml(industry?.shortName ?? '')} · ${escapeHtml(product?.name ?? '综合产品')} · ${escapeHtml(country?.shortName ?? '')}</span><h3>${escapeHtml(company.name)}</h3></div>
       ${distressed ? pill('重组后经营', 'warning') : pill('经营中', 'positive')}
     </div>
     <p class="company-card__desc">${escapeHtml(company.personality ?? '')}</p>
@@ -82,6 +84,7 @@ function companyCard(company) {
       <span>${icon('pin', { size: 12 })} ${escapeHtml(stateRegionName(company.regionId))}</span>
       <span>${icon('user', { size: 12 })} ${formatNumber(company.employees ?? 0, 0)} 人</span>
       <span>${icon('globe', { size: 12 })} ${company.footprint?.length ?? 1} 国市场</span>
+      ${product ? `<span title="本地产品偏好 ${productPreference(company.regionId, product.id).toFixed(2)}×">${icon('bag', { size: 12 })} ${escapeHtml(product.name)}</span>` : ''}
     </div>
     <div class="company-card__footer">
       <button class="button button--small button--ghost" data-action="open-company" data-company-id="${company.id}">查看档案</button>
@@ -126,7 +129,7 @@ function filterPlayerCompanies(state, player, filters) {
     })
     .filter((company) => {
       if (!query) return true;
-      return `${company.name} ${company.ceo ?? ''} ${company.segmentMeta?.name ?? ''}`.toLowerCase().includes(query);
+      return `${company.name} ${company.ceo ?? ''} ${company.segmentMeta?.name ?? ''} ${productForCompany(company)?.name ?? ''}`.toLowerCase().includes(query);
     })
     .filter((company) => {
       const margin = company.monthly?.margin ?? 0;

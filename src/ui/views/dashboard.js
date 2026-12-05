@@ -49,6 +49,7 @@ import { eventMeta, cycleLabel, cycleDescription } from '../labels.js';
 import { renderWorldMap, mapLegend } from '../map.js';
 import { countryCrest, groupCrest } from '../branding.js';
 import { renderDecisionQueue } from './decisions.js';
+import { renderWarPanel } from './haoliyou.js';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -483,6 +484,7 @@ export function renderMinimalDashboard(state, ui) {
       ${renderDecisionQueue(state, { limit: 3 })}
     </section>
     ${renderLeaderboard(state, ui)}
+    ${renderWarPanel(state, { compact: true })}
     <div class="minimal-bottom-grid">
       <section class="panel"><div class="panel-head"><div><span class="eyebrow">WORLD PULSE</span><h2>世界仍在发生</h2></div><button class="text-button" data-action="navigate" data-view="events">全部情报 ${icon('arrowRight', { size: 12 })}</button></div><div class="minimal-news">${latest.length ? latest.map((event) => `<button data-action="open-event" data-event-id="${event.id}"><span>${escapeHtml(event.headline)}</span><small>${event.year}.${String(event.month).padStart(2, '0')} · ${escapeHtml(eventMeta(event.type).label)}</small></button>`).join('') : '<p class="muted">世界很安静，安静得让人不安。</p>'}</div></section>
       <section class="panel"><div class="panel-head"><div><span class="eyebrow">AUTOMATION LOG</span><h2>经理在做什么</h2></div><span class="panel-head__meta">${state.player.automation?.group?.level === 3 ? 'L3 全自动' : `L${state.player.automation?.group?.level ?? 0}`}</span></div><div class="minimal-log">${log.length ? log.map((entry) => `<div><strong>${escapeHtml(entry.label ?? entry.action ?? '执行经营动作')}</strong><small>${entry.tick ? `第 ${entry.tick} 日` : '最近一次结算'} · ${escapeHtml(entry.status ?? '已执行')}</small></div>`).join('') : '<p class="muted">经理还没有执行动作。第一个月结算后会留下记录。</p>'}</div></section>
@@ -513,6 +515,7 @@ export function renderDashboard(state, ui) {
     ${renderHero(state, player, global)}
     ${renderMetricStrip(player)}
     ${renderLeaderboard(state, ui)}
+    ${renderWarPanel(state)}
     <section class="panel decision-queue-panel">
       <div class="panel-head"><div><span class="eyebrow">YOUR DESK · 待你拍板</span><h2>商业决策</h2></div><button class="button button--ghost button--small" data-action="navigate" data-view="events">全部事件 ${icon('arrowRight', { size: 12 })}</button></div>
       ${renderDecisionQueue(state)}

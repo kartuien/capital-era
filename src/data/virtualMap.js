@@ -121,11 +121,26 @@ export const VIRTUAL_COUNTRIES = Object.freeze([
   },
 ]);
 
+export const VIRTUAL_CONTESTED = Object.freeze({
+  id: 'haoliyou-island',
+  name: '好丽友岛',
+  code: 'WAR',
+  x: 790,
+  y: 488,
+  radius: 32,
+  rivalCountryId: 'guguji',
+  initialOwnerId: 'zhuzhu',
+  label: '好丽友岛 · 争议区',
+});
+
 export const VIRTUAL_REGION_BY_ID = Object.freeze(
   Object.fromEntries(
-    VIRTUAL_COUNTRIES.flatMap((country) =>
-      country.regions.map((region) => [region.id, { ...region, countryId: country.id }]),
-    ),
+    [
+      ...VIRTUAL_COUNTRIES.flatMap((country) =>
+        country.regions.map((region) => [region.id, { ...region, countryId: country.id }]),
+      ),
+      [VIRTUAL_CONTESTED.id, { ...VIRTUAL_CONTESTED, countryId: VIRTUAL_CONTESTED.initialOwnerId, contested: true }],
+    ],
   ),
 );
 

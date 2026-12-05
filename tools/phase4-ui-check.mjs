@@ -57,9 +57,17 @@ await wait(200);
 await evaluate(`document.querySelector('[data-action="select-country"][data-country-id="houhu"]')?.click()`);
 await wait(400);
 const countrySelected = await evaluate(`({ selected: document.querySelector('.map-country-banner.is-selected')?.textContent?.trim(), dossier: document.querySelector('.country-dossier h2')?.textContent, ui: window.__CAPITAL_ERA__.ui.selectedCountryId })`);
+const war = await evaluate(`({ panel: Boolean(document.querySelector('.war-panel')), islandHex: document.querySelectorAll('.map-hex-region').length })`);
 
+await evaluate(`window.__CAPITAL_ERA__.navigate('overview')`);
+await wait(300);
+await evaluate(`document.querySelector('[data-action="open-war"]')?.click()`);
+await wait(350);
+const warModal = await evaluate(`({ open: Boolean(document.querySelector('.war-modal')), text: document.querySelector('.war-modal h3')?.textContent, build: Boolean(document.querySelector('[data-action="open-build-company"]')) })`);
+await evaluate(`document.querySelector('[data-action="close-modal"]')?.click()`);
+await wait(200);
 await evaluate(`window.__CAPITAL_ERA__.navigate('missions')`);
-await wait(500);
+await wait(400);
 const family = await evaluate(`(() => {
   const button = document.querySelector('[data-action="train-heir"]');
   const member = window.__CAPITAL_ERA__.state.player.family.members.find((m) => m.id === button?.dataset.memberId);
@@ -99,5 +107,24 @@ const monthRefresh = await evaluate(`(() => {
 await wait(300);
 monthRefresh.sameSidebarAfterWait = await evaluate(`document.querySelector('.sidebar')?.dataset.performanceMarker === 'keep-shell'`);
 
-console.log(JSON.stringify({ overview, ranking, modal, decided, map, regionModal, countrySelected, family, trained, monthRefresh, errors }, null, 2));
+await evaluate(`window.__CAPITAL_ERA__.navigate('overview')`);
+await wait(250);
+await evaluate(`window.__CAPITAL_ERA__.engine.advanceDays(1080 - window.__CAPITAL_ERA__.state.clock.tick)`);
+await wait(400);
+await evaluate(`document.querySelector('[data-action="open-war"]')?.click()`);
+await wait(400);
+const warActive = await evaluate(`({
+  active: window.__CAPITAL_ERA__.state.world.haoliyou?.active,
+  supportButtons: document.querySelectorAll('[data-action="support-war"]').length,
+  title: document.querySelector('.war-modal h3')?.textContent,
+})`);
+await evaluate(`document.querySelector('[data-action="support-war"][data-side="zhuzhu"][data-amount="3"]')?.click()`);
+await wait(500);
+const supported = await evaluate(`({
+  side: window.__CAPITAL_ERA__.state.world.haoliyou?.playerSupportSide,
+  support: window.__CAPITAL_ERA__.state.world.haoliyou?.support?.zhuzhu,
+  modalStillOpen: Boolean(document.querySelector('.war-modal')),
+})`);
+
+console.log(JSON.stringify({ overview, ranking, modal, decided, map, regionModal, countrySelected, war, warModal, family, trained, monthRefresh, warActive, supported, errors }, null, 2));
 ws.close();

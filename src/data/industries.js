@@ -51,9 +51,9 @@ export const INDUSTRIES = Object.freeze([
   },
   {
     id: 'agriculture',
-    name: '农业与粮食',
+    name: '农业与特色农产品',
     shortName: '农业',
-    good: '粮食与原料',
+    good: '胡萝卜、玉米、火腿与葡萄酒',
     code: 'AGR',
     color: '#748f4e',
     icon: 'grain',
@@ -72,9 +72,9 @@ export const INDUSTRIES = Object.freeze([
   },
   {
     id: 'food',
-    name: '食品加工',
+    name: '食品与零食加工',
     shortName: '食品',
-    good: '加工食品',
+    good: '好丽友派、火腿肠、胡萝卜汁与玉米脆片',
     code: 'FOD',
     color: '#c58a3d',
     icon: 'wheat',

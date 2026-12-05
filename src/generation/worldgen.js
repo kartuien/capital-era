@@ -19,6 +19,8 @@ import {
   resolveRules,
 } from '../data/settings.js';
 import { seedIntroDecision } from '../sim/decisions.js';
+import { chooseProductForCompany } from '../data/products.js';
+import { ensureHaoliyou } from '../sim/haoliyou.js';
 import {
   COMPANY_PERSONALITIES,
   COMPANY_NOUNS,
@@ -132,6 +134,10 @@ function initRegions(config, rng) {
     macroRegions[region.id] = {
       id: region.id,
       countryId: region.countryId,
+      contested: Boolean(region.contested),
+      ownerCountryId: region.initialOwnerId ?? region.countryId,
+      rivalCountryId: region.rivalCountryId ?? null,
+      strategicValue: region.strategicValue ?? 1,
       name: region.name,
       capital: region.capital,
       type: region.type,
@@ -183,7 +189,7 @@ function initRegions(config, rng) {
 function initCountries(config, rng, regions) {
   const countries = {};
   for (const country of COUNTRIES) {
-    const ownRegions = regions && Object.values(regions).filter((region) => region.countryId === country.id);
+    const ownRegions = regions && Object.values(regions).filter((region) => region.countryId === country.id && !region.contested);
     const gdp = ownRegions?.reduce((total, region) => total + region.gdp, 0) ?? 0;
     const population = ownRegions?.reduce((total, region) => total + region.population, 0) ?? 0;
     const inflation = clamp(country.inflationTarget * rng.jitter(0.12), 0.004, 0.16);
@@ -414,6 +420,7 @@ function generateCompanyFinancials({
     valuation: 0,
     capacity,
     nominalCapacity: capacity,
+    productId: '',
     quality,
     brand,
     technology,
@@ -567,6 +574,7 @@ function createAICompanies(config, rng, groups, countries, usedCompanyNames, ind
       });
       company.id = `co-${group.countryId}-${group.id.split('-').at(-1)}-${index + 1}`;
       company.name = uniqueCompanyName(rng, group.countryId, industry.id, usedCompanyNames);
+    company.productId = chooseProductForCompany(industry.id, company.regionId, company.name);
       company.foundedYear = Math.max(config.basic.startYear - 70, group.foundedYear + rng.int(0, 24));
       // AI 的初始海外足迹由贸易开放度、集团风格与 AI 海外倾向共同决定。
       const tradeEnabled = !config.rules?.extended || config.rules.extended.internationalTrade !== false;
@@ -836,6 +844,7 @@ function createPlayerGroup(
       usedCompanyNames,
       index === 0 ? prefix : null,
     );
+    company.productId = chooseProductForCompany(spec.industry.id, company.regionId, company.name);
     company.foundedYear = Math.max(config.basic.startYear - 55, group.foundedYear + rng.int(0, 14));
     company.debt = (companyDebt * assets) / Math.max(1, totalCompanyAssets);
     company.liabilities = roundTo(company.debt, 2);
@@ -1290,6 +1299,7 @@ export function generateWorld(partialConfig) {
   player.objectives = createObjectives(state);
   state.meta.rngState = new RNG(config.basic.seed, 'simulation').snapshot();
   initializePhaseTwo(state);
+  ensureHaoliyou(state);
   seedIntroDecision(state);
   primeEconomy(state, { rng: new RNG(config.basic.seed, 'initial-market') });
   // 开局生成阶段的新闻已进入事件流，不应在玩家刚进入时作为实时弹窗。

@@ -142,7 +142,7 @@ export function renderArchive(state) {
           <h2>《资本时代》</h2>
           <p>第一阶段原型 · v0.1</p>
           <div class="about-lines">
-            <span>7 个国家</span><span>21 个区域</span><span>10 个产业</span><span>22 家集团</span><span>50+ 家企业</span>
+            <span>7 个国家</span><span>22 个区域</span><span>10 个产业</span><span>22 家集团</span><span>50+ 家企业</span>
           </div>
           <p class="muted">数据驱动、种子可复现、模拟与界面分离。后续阶段将扩展贸易流、金融工具与更多治理系统。</p>
         </section>

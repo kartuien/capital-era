@@ -18,6 +18,7 @@ import { RNG } from '../core/rng.js';
 import { addRegionalInfluence } from './influence.js';
 import { pushEvent } from './events.js';
 import { initializeCompanyInstitutions } from './institutions.js';
+import { chooseProductForCompany } from '../data/products.js';
 import { transferMinorityStake } from './equity.js';
 
 export const PROJECT_TYPES = Object.freeze({
@@ -149,6 +150,7 @@ function createSubsidiary(state, group, project) {
     valuation: roundTo(assets * 0.88, 2),
     capacity: roundTo(capacity, 2),
     nominalCapacity: roundTo(capacity, 2),
+    productId: chooseProductForCompany(project.industryId, project.regionId, name),
     quality: Math.round(clamp(40 + skill * 0.28 + industry.capitalIntensity * 5 + (rng.next() * 10 - 2), 20, 90)),
     brand: Math.round(clamp(32 + (group.metrics?.influence ?? 0) * 0.3 + rng.next() * 12, 15, 82)),
     technology: Math.round(clamp(38 + region.technology * 0.25 + industry.rdIntensity * 60 + rng.next() * 9, 18, 92)),

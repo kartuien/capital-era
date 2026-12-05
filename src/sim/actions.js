@@ -135,7 +135,7 @@ export function actionBuildCompany(state, payload) {
   const country = COUNTRY_BY_ID[countryId];
   const region = state.world.regions[regionId];
   const industry = INDUSTRY_BY_ID[industryId];
-  if (!country || !region || !industry || region.countryId !== countryId) {
+  if (!country || !region || !industry || (!region.contested && region.countryId !== countryId)) {
     return failure('请选择有效的国家、区域与产业。');
   }
   const baseCost = estimateNewCompanyBaseCost(state, { countryId, regionId, industryId, scale });

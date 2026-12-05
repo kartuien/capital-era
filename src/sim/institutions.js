@@ -26,6 +26,7 @@ import {
   cloneDefaultGroupPolicy,
   cloneDefaultRules,
 } from '../data/automation.js';
+import { chooseProductForCompany } from '../data/products.js';
 import { clamp, roundTo } from '../core/format.js';
 import { hashString } from '../core/rng.js';
 import { ensureBonds } from './bonds.js';
@@ -317,6 +318,7 @@ export function initializeCompanyInstitutions(state, company) {
     ...cloneDefaultPreferences(),
     ...(company.automationPreferences ?? {}),
   };
+  company.productId = company.productId ?? chooseProductForCompany(company.industryId, company.regionId, company.name);
   company.rndBaseRate = company.rndBaseRate ?? company.rndRate ?? 0.03;
   company.marketingBaseRate = company.marketingBaseRate ?? company.marketingRate ?? 0.03;
   company.supplySources = ensureArray(company.supplySources);
@@ -494,6 +496,7 @@ export function initializeWorldInstitutions(state) {
   state.world.decisionLog = ensureArray(state.world.decisionLog);
   state.world.decisionCooldowns = state.world.decisionCooldowns ?? {};
   state.world.decisionSequence = state.world.decisionSequence ?? 0;
+  state.world.haoliyou = state.world.haoliyou ?? null;
 }
 
 export function initializePhaseTwo(state) {

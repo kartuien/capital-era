@@ -6,6 +6,7 @@
  * 但高价会降低成交权重；品牌与品质则提高成交权重。
  */
 import { INDUSTRY_CHAINS, CONSUMER_ARCHETYPES } from '../data/economy.js';
+import { productAppealFactor } from '../data/products.js';
 import { clamp, roundTo } from '../core/format.js';
 
 export function ensureConsumerState(state) {
@@ -132,7 +133,8 @@ export function companyMarketAppeal(state, company, industry, marketCountryId) {
   const localBias =
     company.countryId === marketCountryId ? 1 + (profile.localBias ?? 0.45) * 0.06 : 1;
   const segmentAppeal = 0.9 + (profile.incomeIndex ?? 50) / 500;
-  return clamp(priceFactor * brandFactor * qualityFactor * technologyFactor * localBias * segmentAppeal, 0.32, 2.1);
+  const productFactor = productAppealFactor(company, company.regionId);
+  return clamp(priceFactor * brandFactor * qualityFactor * technologyFactor * localBias * segmentAppeal * productFactor, 0.32, 2.25);
 }
 
 export function updateCompanyPricePosition(company, nextPosition) {

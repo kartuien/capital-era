@@ -18,6 +18,7 @@ import { effectDemandMultiplier } from './events.js';
 import { interestDueForOwner } from './banking.js';
 import { intermediateDemandFor } from './supplyChain.js';
 import { companyMarketAppeal, consumerMarketFactor } from './consumer.js';
+import { productPricePremium } from '../data/products.js';
 import { recordTaxRevenue } from './fiscal.js';
 import { portAccessFactor, recordTradeFlow } from './trade.js';
 
@@ -299,7 +300,7 @@ export function runMarketCycle(state, options = {}) {
       const units = entry.allocatedUnits ?? 0;
       const soldUnits = market.supply > 0 ? units * market.fillRatio : 0;
       if (soldUnits <= 0) continue;
-      const gross = soldUnits * (market.tradedPriceIndex / 100) * (company.pricePosition ?? 1);
+      const gross = soldUnits * (market.tradedPriceIndex / 100) * (company.pricePosition ?? 1) * productPricePremium(company.productId);
       const finalShare = INDUSTRY_CHAINS[industry.id]?.finalShare ?? 0.5;
       const consumptionTaxRate =
         !prime && ruleEnabled(state, 'corporateTax') ? entry.country.consumptionTax ?? 0 : 0;

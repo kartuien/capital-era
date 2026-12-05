@@ -43,10 +43,13 @@ const required = [
   'src/ui/views/research.js',
   'src/ui/views/missions.js',
   'src/data/decisionDeck.js',
+  'src/data/products.js',
   'src/sim/decisions.js',
+  'src/sim/haoliyou.js',
   'src/sim/minimal.js',
   'src/ui/guide.js',
   'src/ui/views/decisions.js',
+  'src/ui/views/haoliyou.js',
   'src/ui/branding.js',
   'src/ui/map.js',
   'src/ui/app.js',
@@ -89,10 +92,12 @@ const { CORE_RULES, EXTENDED_RULES, ADVANCED_RULES, GAME_PRESETS } = await impor
 const { INDUSTRY_CHAINS } = await import('../src/data/economy.js');
 const { AUTOMATION_LEVELS, COMPANY_AUTOMATION_TEMPLATES } = await import('../src/data/automation.js');
 const { MAP_LAYERS } = await import('../src/data/branding.js');
+const { PRODUCTS } = await import('../src/data/products.js');
+const { HAOLIYOU_ISLAND } = await import('../src/data/regions.js');
 const { VIRTUAL_COUNTRIES, VIRTUAL_REGION_BY_ID } = await import('../src/data/virtualMap.js');
 const checks = [
   [COUNTRIES.length === 7, 'countries must be 7'],
-  [REGIONS.length === 21, 'regions must be 21'],
+  [REGIONS.length === 22, 'regions must be 22 including Haoliyou Island'],
   [INDUSTRIES.length === 10, 'industries must be 10'],
   [CORE_RULES.length === 6, 'core rules must be 6'],
   [EXTENDED_RULES.length === 11, 'extended rules must be 11'],
@@ -103,7 +108,9 @@ const checks = [
   [COMPANY_AUTOMATION_TEMPLATES.length === 7, 'automation must define 7 company templates'],
   [MAP_LAYERS.length === 7, 'atlas must define 7 economic layers'],
   [VIRTUAL_COUNTRIES.length === 7, 'virtual atlas must cover 7 polities'],
-  [Object.keys(VIRTUAL_REGION_BY_ID).length === 21, 'virtual atlas must map 21 regions'],
+  [PRODUCTS.length >= 20, 'product catalogue must include concrete agricultural and food products'],
+  [HAOLIYOU_ISLAND?.contested === true, 'Haoliyou Island must remain a contested region'],
+  [Object.keys(VIRTUAL_REGION_BY_ID).length === 22, 'virtual atlas must map 22 regions including the contested island'],
 ];
 for (const [condition, message] of checks) {
   if (!condition) {
@@ -115,5 +122,5 @@ if (failures) {
   console.error(`\n${failures} check(s) failed.`);
   process.exit(1);
 }
-console.log(`✓ ${files.length} JavaScript modules, 7 countries, 21 regions, 10 industries, 5 presets.`);
+console.log(`✓ ${files.length} JavaScript modules, 7 countries, 22 regions, 10 industries, ${PRODUCTS.length} products, 5 presets.`);
 console.log('✓ Required documents and entry files present.');

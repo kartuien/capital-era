@@ -97,7 +97,7 @@ check(stateA.world.seed === 'TEST-SEED-ALPHA', 'seed must be persisted');
 
 /* 2. 数据完整性 */
 check(Object.keys(stateA.world.countries).length === 7, 'seven countries');
-check(Object.keys(stateA.world.regions).length === 21, '21 regions');
+check(Object.keys(stateA.world.regions).length === 22, '22 regions including the contested island');
 check(Object.keys(stateA.world.groups).length === 22, '21 AI groups + player group');
 const aiCompanyCount = Object.values(stateA.world.companies).filter((company) => !company.isPlayerOwned).length;
 check(aiCompanyCount >= 42 && aiCompanyCount <= 70, 'AI company count varies within a plausible range');

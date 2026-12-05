@@ -36,6 +36,7 @@ const PATHS = {
   land: '<path d="m3 20 5-15 5 8 3-5 5 12H3Z"/><path d="m8 5 5 8"/>',
   collapse: '<path d="M4 15h16l-2 5H6l-2-5Z"/><path d="M8 11l4-4 4 4M12 7V2M7 20l-3 3M17 20l3 3"/>',
   swords: '<path d="m4 4 9 9M4 4h4M4 4v4M20 4l-9 9M20 4h-4M20 4v4M7 20l3-3M17 20l-3-3M8 16l4 4 4-4"/>',
+  flag: '<path d="M5 21V4M5 5h11l-2 4 2 4H5"/><path d="M3 21h6"/>',
   merge: '<path d="M6 3v5c0 3 3 4 6 4s6 1 6 4v5M6 21v-5c0-3 3-4 6-4M4 6l2 2 2-2M16 18l2 2 2-2"/>',
   contract: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/><path d="M3 7h3M3 12h3M3 17h3"/>',
   family: '<circle cx="8" cy="7" r="2.6"/><circle cx="17" cy="8" r="2.1"/><path d="M3 20c0-3 2.2-5.4 5-5.4S13 17 13 20M14 20c0-2.4 1.3-4 3-4s4 1.6 4 4"/>',

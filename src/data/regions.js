@@ -707,6 +707,41 @@ const rawRegions = [
     industryBias: { technology: 1.58, pharma: 1.22, advanced: 1.12, finance: 0.82, consumer: 0.7, agriculture: 0.52 },
     map: { x: 796, y: 349 },
   },
+  {
+    id: 'haoliyou-island',
+    countryId: 'zhuzhu',
+    name: '好丽友岛',
+    capital: '可可港',
+    type: 'contested',
+    tagline: '两国之间的巧克力、玉米与火药味',
+    description:
+      '猪猪国与咕咕鸡国之间的一块争议岛屿。这里盛产可可、玉米与火腿，也是两国食品集团的必争之地。岛上的归属每隔数年由一场“咕猪战争”决定；胜利方会查收敌对国企业的岛内资产。',
+    population: 6.2,
+    gdp: 286,
+    laborForce: 3.5,
+    unemployment: 8.4,
+    skill: 64,
+    technology: 58,
+    infrastructure: 56,
+    consumerPower: 63,
+    resources: 62,
+    landCost: 48,
+    wageLevel: 58,
+    logisticsCost: 42,
+    businessClimate: 61,
+    potential: 79,
+    corruption: 27,
+    sanitation: 66,
+    training: 63,
+    resourceTypes: ['可可', '玉米', '良港'],
+    specialties: ['food', 'consumer', 'logistics'],
+    industryBias: { food: 1.48, consumer: 1.22, agriculture: 1.12, logistics: 1.18, finance: 0.82, advanced: 0.62 },
+    map: { x: 910, y: 350 },
+    contested: true,
+    initialOwnerId: 'zhuzhu',
+    rivalCountryId: 'guguji',
+    strategicValue: 1.4,
+  },
 ];
 
 export const REGIONS = Object.freeze(rawRegions.map(makeRegion));
@@ -715,11 +750,14 @@ export const REGION_BY_ID = Object.freeze(
   Object.fromEntries(REGIONS.map((region) => [region.id, region])),
 );
 
+export const CONTESTED_REGIONS = Object.freeze(REGIONS.filter((region) => region.contested));
+export const HAOLIYOU_ISLAND = Object.freeze(REGIONS.find((region) => region.id === 'haoliyou-island') ?? null);
+
 export const REGIONS_BY_COUNTRY = Object.freeze(
   Object.fromEntries(
     ['guguji', 'zhuzhu', 'houhu', 'rong', 'niulanxi', 'yingjili', 'tangyuan'].map((countryId) => [
       countryId,
-      Object.freeze(REGIONS.filter((region) => region.countryId === countryId)),
+      Object.freeze(REGIONS.filter((region) => region.countryId === countryId && !region.contested)),
     ]),
   ),
 );

@@ -32,6 +32,7 @@ import { renderWorldMap, mapLegend, mapLayerDescription } from '../map.js';
 import { influenceTier } from '../../sim/influence.js';
 import { MAP_LAYERS, countryCapability } from '../../data/branding.js';
 import { countryCrest } from '../branding.js';
+import { renderWarPanel } from './haoliyou.js';
 
 function countryTabs(state, selectedCountryId) {
   return `<div class="country-tabs">
@@ -180,7 +181,7 @@ export function renderWorld(state, ui) {
   return `<div class="view view--world">
     <header class="page-head">
       <div>
-        <span class="eyebrow">VIRTUAL WORLD ATLAS · 7 POLITIES · 21 REGIONS</span>
+        <span class="eyebrow">VIRTUAL WORLD ATLAS · 7 POLITIES · 22 REGIONS</span>
         <h1>全球地图</h1>
         <p>七国、二十一个经济区。切换图层，把人口、产业、影响力与投资机会放到同一张商业地图上。</p>
       </div>
@@ -190,6 +191,7 @@ export function renderWorld(state, ui) {
       </div>
     </header>
     ${countryTabs(state, summary.definition.id)}
+    ${renderWarPanel(state, { compact: true })}
     <div class="map-layer-bar" role="tablist" aria-label="地图图层">
       <span class="map-layer-bar__label">${icon('layers', { size: 14 })} 数据图层</span>
       ${MAP_LAYERS.map((item) => `<button class="map-layer-chip ${layer === item.id ? 'is-active' : ''}" data-action="set-map-layer" data-layer="${item.id}" title="${escapeHtml(item.description)}"><span>${escapeHtml(item.short)}</span><small>${escapeHtml(item.label)}</small></button>`).join('')}

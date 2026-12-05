@@ -6,10 +6,13 @@
 import { COUNTRIES, COUNTRY_BY_ID } from '../data/countries.js';
 import { INDUSTRIES, INDUSTRY_BY_ID } from '../data/industries.js';
 import { INDUSTRY_CHAINS } from '../data/economy.js';
+import { productForCompany, productPreference, topProductPreferences } from '../data/products.js';
+import { warSummary } from '../sim/haoliyou.js';
 import { directorCandidates } from '../sim/board.js';
 import { decisionContext, decisionDefinition, pendingDecisionEvents } from '../sim/decisions.js';
+import { renderWarModal } from './views/haoliyou.js';
 import { strategyPlanProgress } from '../sim/strategyPlan.js';
-import { REGION_BY_ID, getRegionsOfCountry } from '../data/regions.js';
+import { HAOLIYOU_ISLAND, REGION_BY_ID, getRegionsOfCountry } from '../data/regions.js';
 import { ruleEnabled, START_BY_ID } from '../data/settings.js';
 import {
   escapeHtml,
@@ -92,14 +95,18 @@ function currentModalCountry(state, form) {
 
 function buildRegionOptions(state, countryId, selectedRegionId) {
   const regions = getStaticRegions(countryId);
+  const selectedIsland = selectedRegionId === HAOLIYOU_ISLAND?.id;
   const selectedValid = regions.some((region) => region.id === selectedRegionId);
   return regions
     .map((region) => {
       const dynamic = state.world.regions[region.id];
-      const selected = selectedValid ? region.id === selectedRegionId : region.id === regions[0]?.id;
+      const selected = selectedIsland ? false : selectedValid ? region.id === selectedRegionId : region.id === regions[0]?.id;
       return `<option value="${region.id}" ${selected ? 'selected' : ''}>${escapeHtml(region.name)} — 营商环境 ${formatNumber(dynamic?.businessClimate ?? 0, 0)}</option>`;
     })
-    .join('');
+    .join('')
+    + (HAOLIYOU_ISLAND
+      ? `<option value="${HAOLIYOU_ISLAND.id}" ${selectedRegionId === HAOLIYOU_ISLAND.id ? 'selected' : ''}>好丽友岛 · 争议区 · 需承担战争风险</option>`
+      : '');
 }
 
 export function renderBuildCompanyModal(state, modal) {
@@ -204,6 +211,7 @@ export function renderCompanyModal(state, modal) {
   const industry = INDUSTRY_BY_ID[company.industryId];
   const country = COUNTRY_BY_ID[company.countryId];
   const region = REGION_BY_ID[company.regionId];
+  const product = productForCompany(company);
   const isPlayer = company.controllingGroupId === state.player?.groupId || company.isPlayerOwned;
   const monthly = company.monthly ?? {};
   const mergeCandidates = isPlayer
@@ -219,7 +227,7 @@ export function renderCompanyModal(state, modal) {
   const body = `
     <div class="company-detail-head">
       <span class="company-detail-head__icon" style="--industry-color:${industry.color}">${companyLogo(company, { size: 'lg' })}</span>
-      <div><span class="eyebrow">${escapeHtml(industry.name)} · ${escapeHtml(country.name)}</span><h3>${escapeHtml(company.name)}</h3><p>${escapeHtml(region?.name ?? '')} · ${escapeHtml(company.segmentMeta?.name ?? company.segment ?? '')} · 成立于 ${company.foundedYear} 年 · ${escapeHtml(company.ceo ?? '')}</p></div>
+      <div><span class="eyebrow">${escapeHtml(industry.name)} · ${escapeHtml(product?.name ?? '综合产品')} · ${escapeHtml(country.name)}</span><h3>${escapeHtml(company.name)}</h3><p>${escapeHtml(region?.name ?? '')} · ${escapeHtml(company.segmentMeta?.name ?? company.segment ?? '')} · 成立于 ${company.foundedYear} 年 · ${escapeHtml(company.ceo ?? '')}</p></div>
       <div class="company-detail-head__tag">${pill(isPlayer ? '你的企业' : group?.name ?? '独立企业', isPlayer ? 'gold' : 'neutral')}</div>
     </div>
     <div class="modal-kpi-row">
@@ -232,6 +240,7 @@ export function renderCompanyModal(state, modal) {
       <div class="modal-info-panel">
         <span class="eyebrow">OPERATING PROFILE</span>
         <div class="info-list">
+          <div><span>主打产品</span><strong>${escapeHtml(product?.name ?? '综合产品')}${product ? ` · 本地偏好 ${productPreference(company.regionId, product.id).toFixed(2)}×` : ''}</strong></div>
           <div><span>员工</span><strong>${formatNumber(company.employees, 0)} 人</strong></div>
           <div><span>品牌</span><strong>${formatNumber(company.brand, 1)} / 100</strong></div>
           <div><span>品质</span><strong>${formatNumber(company.quality, 1)} / 100</strong></div>
@@ -414,6 +423,8 @@ export function renderRegionModal(state, modal) {
   if (!summary) return modalShell({ title: '区域不存在', body: '', footer: '' });
   const region = summary.state;
   const country = COUNTRY_BY_ID[region.countryId];
+  const products = topProductPreferences(region.id, 4);
+  const war = region.contested ? warSummary(state) : null;
   return modalShell({
     title: summary.definition.name,
     eyebrow: `${country.name} · REGIONAL DOSSIER`,
@@ -430,6 +441,8 @@ export function renderRegionModal(state, modal) {
           return `<div><span>${label}</span>${progress(region[key] / 100, { tone: key === 'sanitation' && region[key] < 50 ? 'red' : 'gold' })}<strong>${formatNumber(region[key], 0)}</strong></div>`;
         }).join('')}
       </div>
+      <div class="region-product-prefs region-product-prefs--modal"><span class="eyebrow">LOCAL TASTE · 本区域产品偏好</span>${products.map((product) => `<span style="--product-color:${product.color}"><i></i>${escapeHtml(product.name)} <b>${formatNumber(product.preference, 2)}×</b></span>`).join('')}</div>
+      ${war ? `<div class="region-war-note"><span>${icon('flag', { size: 15 })} <strong>${war.active ? '咕猪战争进行中' : '争议区'}</strong><small>${war.active ? '胜利方将查收敌对国企业岛内资产' : `下一场战争约 ${Math.max(0, Math.ceil(war.daysToWar / 30))} 个月后`}</small></span><button class="text-button" data-action="open-war">查看好丽友岛战局 ${icon('arrowRight', { size: 12 })}</button></div>` : ''}
       <div class="region-institution-grid">
         <div><span class="eyebrow">LABOR MARKET</span>
           <div class="institution-metric"><span>就业人口</span><strong>${formatNumber(summary.labor?.employees ?? 0, 2)}M</strong></div>
@@ -1467,6 +1480,8 @@ export function renderModal(state, modal) {
       return renderBulkTemplateModal(state, modal);
     case 'decision':
       return renderDecisionModal(state, modal);
+    case 'war':
+      return renderWarModal(state, modal);
     case 'sell-company':
       return renderSellCompanyModal(state, modal);
     case 'spinoff':

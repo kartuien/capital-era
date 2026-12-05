@@ -7,6 +7,7 @@ import { COUNTRY_BY_ID } from '../data/countries.js';
 import {
   HEX_RADIUS,
   MAP_VIEWBOX,
+  VIRTUAL_CONTESTED,
   VIRTUAL_COUNTRIES,
   VIRTUAL_ISLANDS,
   VIRTUAL_OCEAN_LABELS,
@@ -95,6 +96,30 @@ function hexPath(cx, cy, radius = HEX_RADIUS) {
     points.push(`${(cx + Math.cos(angle) * radius).toFixed(1)} ${(cy + Math.sin(angle) * radius).toFixed(1)}`);
   }
   return `M${points.join(' L')} Z`;
+}
+
+function contestedIslandMarkup(state, playerId, layer) {
+  const dynamic = state.world.regions?.[VIRTUAL_CONTESTED.id];
+  if (!dynamic) return '';
+  const ownerId = dynamic.countryId ?? VIRTUAL_CONTESTED.initialOwnerId;
+  const owner = COUNTRY_BY_ID[ownerId] ?? COUNTRY_BY_ID.zhuzhu;
+  const metric = regionMetric(state, dynamic, layer, playerId);
+  const fill = regionFill(metric, layer);
+  const war = state.world.haoliyou;
+  const active = Boolean(war?.active);
+  const path = hexPath(VIRTUAL_CONTESTED.x, VIRTUAL_CONTESTED.y, VIRTUAL_CONTESTED.radius);
+  return `<g class="map-hex-region map-hex-region--contested ${active ? 'is-at-war' : ''}" data-action="select-region" data-region-id="${VIRTUAL_CONTESTED.id}" data-country-id="${ownerId}" tabindex="0" role="button" style="--hex-fill:${fill};--country-color:${owner.color};--country-soft:${owner.soft}">
+    <title>好丽友岛 · 争议区 · 当前由${owner.name}控制 · ${active ? '咕猪战争进行中' : '下一场战争倒计时'}</title>
+    <path class="map-hex" d="${path}" />
+    <path class="map-hex__inner" d="${hexPath(VIRTUAL_CONTESTED.x, VIRTUAL_CONTESTED.y, VIRTUAL_CONTESTED.radius - 4)}" />
+    <text class="map-hex__index" x="${VIRTUAL_CONTESTED.x - 22}" y="${VIRTUAL_CONTESTED.y - 18}">WAR</text>
+    <text class="map-hex__name" x="${VIRTUAL_CONTESTED.x}" y="${VIRTUAL_CONTESTED.y + 4}" text-anchor="middle">好丽友岛</text>
+    <text class="map-hex__metric" x="${VIRTUAL_CONTESTED.x}" y="${VIRTUAL_CONTESTED.y + 22}" text-anchor="middle">${active ? '战争中' : owner.shortName}</text>
+  </g>
+  <g class="map-war-label" data-action="open-war" tabindex="0" role="button">
+    <rect x="${VIRTUAL_CONTESTED.x - 52}" y="${VIRTUAL_CONTESTED.y + 41}" width="104" height="20" rx="2"/>
+    <text x="${VIRTUAL_CONTESTED.x}" y="${VIRTUAL_CONTESTED.y + 55}" text-anchor="middle">${active ? '点击查看战局' : '咕猪战争'}</text>
+  </g>`;
 }
 
 function countryBanner(country, selected) {
@@ -186,6 +211,7 @@ export function renderWorldMap(state, options = {}) {
       ${oceanLabels}
       <g class="map-routes">${routes}</g>
       <g class="map-countries map-countries--virtual">${countries}</g>
+      ${contestedIslandMarkup(state, playerId, layer)}
       <g class="map-compass" transform="translate(100 675)">
         <circle r="42"/>
         <path d="M0 -30 10 0 0 30 -10 0Z"/>
@@ -193,7 +219,7 @@ export function renderWorldMap(state, options = {}) {
         <text y="-48">N</text>
       </g>
     </svg>
-    <div class="ce-map__stamp"><span>${escapeHtml(layerPalette(layer).short)}</span><small>${state.clock.year} · VIRTUAL ATLAS</small></div>
+    <div class="ce-map__stamp"><span>${escapeHtml(layerPalette(layer).short)}</span><small>${state.clock.year} · VIRTUAL ATLAS · ${state.world.haoliyou?.active ? 'WAR' : '22 REGIONS'}</small></div>
     <div class="ce-map__scale"><span></span><small>架空商业世界 · 六边形经济区 · 区域颜色为真实数据</small></div>
   </div>`;
 }
