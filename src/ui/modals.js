@@ -8,6 +8,7 @@ import { INDUSTRIES, INDUSTRY_BY_ID } from '../data/industries.js';
 import { INDUSTRY_CHAINS } from '../data/economy.js';
 import { productForCompany, productPreference, topProductPreferences } from '../data/products.js';
 import { warSummary } from '../sim/haoliyou.js';
+import { STOCK_TRADE_CONFIG, stockPositionUnits, stockQuote } from '../sim/trading.js';
 import { directorCandidates } from '../sim/board.js';
 import { decisionContext, decisionDefinition, pendingDecisionEvents } from '../sim/decisions.js';
 import { renderWarModal } from './views/haoliyou.js';
@@ -20,6 +21,7 @@ import {
   formatNumber,
   formatPercent,
   formatPopulation,
+  clamp,
 } from '../core/format.js';
 import {
   acquisitionPrice,
@@ -1421,6 +1423,37 @@ function renderDecisionModal(state, modal) {
   });
 }
 
+function renderStockTradeModal(state, modal) {
+  const company = state.world.companies[modal.companyId];
+  if (!company) return modalShell({ title: '股票不存在', body: '<p class="muted">这家公司可能已经被收购或清算。</p>', footer: '<button class="button button--ghost" data-action="close-modal">关闭</button>' });
+  const side = modal.form?.side === 'sell' ? 'sell' : 'buy';
+  const quote = stockQuote(state, company);
+  const held = stockPositionUnits(state, company.id);
+  const cash = getPlayerGroup(state)?.cash ?? 0;
+  const maxUnits = side === 'sell' ? held : Math.max(0, Math.min(
+    STOCK_TRADE_CONFIG.maxUnitsPerTrade,
+    STOCK_TRADE_CONFIG.maxPositionUnits - held,
+    Math.floor(cash / Math.max(0.01, quote.ask * (1 + STOCK_TRADE_CONFIG.feeRate))),
+  ));
+  const units = clamp(Number(modal.form?.units ?? 1), 1, Math.max(1, maxUnits));
+  const price = side === 'buy' ? quote.ask : quote.bid;
+  const gross = price * units;
+  const fee = gross * STOCK_TRADE_CONFIG.feeRate;
+  return modalShell({
+    title: `${side === 'buy' ? '买入' : '卖出'} ${company.name}`,
+    eyebrow: `STOCK ORDER · ${side === 'buy' ? 'BUY' : 'SELL'} · 1% EQUITY UNIT`,
+    body: `<div class="stock-order">
+      <div class="stock-order__head"><span class="stock-order__logo">${companyLogo(company, { size: 'md' })}</span><div><strong>${escapeHtml(company.name)}</strong><small>${escapeHtml(INDUSTRY_BY_ID[company.industryId]?.name ?? '')} · ${escapeHtml(COUNTRY_BY_ID[company.countryId]?.name ?? '')}</small></div><span class="${quote.change >= 0 ? 'positive' : 'negative'}">${quote.change >= 0 ? '+' : ''}${formatPercent(quote.change, 2)}</span></div>
+      <div class="stock-order__quote"><div><span>1% 股权报价</span><strong>${formatMoney(quote.price, { decimals: 2 })}</strong></div><div><span>${side === 'buy' ? '买入价' : '卖出价'}</span><strong>${formatMoney(price, { decimals: 2 })}</strong></div><div><span>当前持仓</span><strong>${held}%</strong></div><div><span>可用现金</span><strong>${formatMoney(cash)}</strong></div></div>
+      <input type="hidden" data-modal-field="side" value="${side}">
+      <label class="field"><span class="field__label">交易单位（1% 股权 / 单位）</span><input class="input" type="number" min="1" max="${Math.max(1, maxUnits)}" step="1" value="${units}" data-modal-field="units" data-type="number"><small>${side === 'sell' ? `最多卖出 ${held}%` : `最多买入 ${maxUnits}%`}；不取得控制权，不可用股权干预经营。</small></label>
+      <div class="stock-order__estimate"><div><span>成交金额</span><strong>${formatMoney(gross)}</strong></div><div><span>手续费</span><strong>${formatMoney(fee)}</strong></div><div><span>${side === 'buy' ? '合计支付' : '预计回笼'}</span><strong>${formatMoney(side === 'buy' ? gross + fee : gross - fee)}</strong></div></div>
+      <p class="modal-hint">股价按企业估值折算为 1% 股权单位，存在买卖点差和手续费；这是纯财务仓位，不改变公司控制权。</p>
+    </div>`,
+    footer: `<button class="button button--ghost" data-action="close-modal">取消</button><button class="button button--primary" data-action="submit-stock-trade" ${maxUnits < 1 ? 'disabled' : ''}>${side === 'buy' ? '确认买入' : '确认卖出'} ${icon('arrowRight', { size: 14 })}</button>`,
+  });
+}
+
 export function renderModal(state, modal) {
   if (!modal) return '';
   switch (modal.type) {
@@ -1482,6 +1515,8 @@ export function renderModal(state, modal) {
       return renderDecisionModal(state, modal);
     case 'war':
       return renderWarModal(state, modal);
+    case 'stock-trade':
+      return renderStockTradeModal(state, modal);
     case 'sell-company':
       return renderSellCompanyModal(state, modal);
     case 'spinoff':

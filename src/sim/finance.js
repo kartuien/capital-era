@@ -17,6 +17,7 @@ import { updateAchievements } from './achievements.js';
 import { effectiveInterestRate, interestDueForOwner } from './banking.js';
 import { recordTaxRevenue } from './fiscal.js';
 import { bondCouponIncomeForGroup, bondValueForGroup } from './bonds.js';
+import { tradingValueForGroup } from './trading.js';
 import {
   distributeCompanyPayout,
   minorityInterestAmount,
@@ -409,16 +410,19 @@ function updateGroupFinancials(state, group, options) {
   const propertyValue = propertyValueForGroup(state, group.id);
   const futuresValue = futuresValueForGroup(state, group.id);
   const bondValue = bondValueForGroup(state, group.id);
+  const tradingValue = tradingValueForGroup(state, group.id);
   group.marketValueOfCompanies = roundTo(companyValue, 2);
   group.minorityInterest = roundTo(minorityInterest, 2);
   group.portfolioValue = roundTo(portfolioValue, 2);
+  group.tradingValue = roundTo(tradingValue, 2);
   group.assets = roundTo(
     companies.reduce((total, company) => total + (company.assets ?? 0), 0) +
       (group.cash ?? 0) +
       propertyValue +
       futuresValue +
       bondValue +
-      portfolioValue,
+      portfolioValue +
+      tradingValue,
     2,
   );
   group.liabilities = roundTo(
@@ -434,7 +438,7 @@ function updateGroupFinancials(state, group, options) {
     group.valuation = roundTo(
       Math.max(
         0,
-        (economicCompanyValue + group.cash - group.debt + propertyValue + futuresValue + bondValue) *
+        (economicCompanyValue + group.cash - group.debt + propertyValue + futuresValue + bondValue + tradingValue) *
           noise,
       ),
       2,
@@ -443,7 +447,7 @@ function updateGroupFinancials(state, group, options) {
     group.valuation = roundTo(
       Math.max(
         0,
-        economicCompanyValue + group.cash - group.debt + propertyValue + futuresValue + bondValue,
+        economicCompanyValue + group.cash - group.debt + propertyValue + futuresValue + bondValue + tradingValue,
       ),
       2,
     );

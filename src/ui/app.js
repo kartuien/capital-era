@@ -38,6 +38,7 @@ import { setFamilyHeir, trainFamilyMember } from '../sim/family.js';
 import { pendingDecisionEvents, resolveDecisionEvent } from '../sim/decisions.js';
 import { configureMinimalAutomation } from '../sim/minimal.js';
 import { supportHaoliyouWar } from '../sim/haoliyou.js';
+import { buyStock, configureTradingMode, sellStock } from '../sim/trading.js';
 import {
   WIZARD_STEPS,
   buildWizardPreviewMarkup,
@@ -52,6 +53,7 @@ import { renderFinance } from './views/finance.js';
 import { renderStrategy } from './views/strategy.js';
 import { renderStrategy as renderPlanning } from './views/planning.js';
 import { renderInvestment } from './views/investment.js';
+import { renderTrading } from './views/trading.js';
 import { renderRegions } from './views/regions.js';
 import { renderBoard } from './views/board.js';
 import { renderRelations } from './views/relations.js';
@@ -86,6 +88,7 @@ const VIEW_META = Object.freeze({
   world: { label: '全球地图', eyebrow: 'GLOBAL MARKET ATLAS', icon: 'world', render: renderWorld },
   companies: { label: '企业管理', eyebrow: 'OPERATIONS', icon: 'companies', render: renderCompanies },
   investment: { label: '投资市场', eyebrow: 'CAPITAL MARKETS', icon: 'finance', render: renderInvestment },
+  trading: { label: '炒股终端', eyebrow: 'INVESTMENT COMPANY DESK', icon: 'markets', render: renderTrading },
   finance: { label: '金融中心', eyebrow: 'TREASURY & BANKING', icon: 'bank', render: renderFinance },
   regions: { label: '区域控制', eyebrow: 'REGIONAL CONTROL', icon: 'grid', render: renderRegions },
   planning: { label: '集团战略', eyebrow: 'GROUP STRATEGY', icon: 'target', render: renderPlanning },
@@ -231,7 +234,7 @@ export class CapitalEraApp {
           <div class="brand-wordmark"><strong>CAPITAL ERA</strong><span>资本时代</span></div>
           <span class="sidebar__edition">PHASE IV</span>
         </div>
-        <button class="sidebar__group" data-action="navigate" data-view="planning">
+        <button class="sidebar__group" data-action="navigate" data-view="${state.config.basic.tradingMode ? 'trading' : 'planning'}">
           <span class="sidebar__group-avatar">${groupCrest(player, { size: 'sm' })}</span>
           <span class="sidebar__group-copy">
             <strong>${escapeHtml(player?.name ?? '')}</strong>
@@ -430,6 +433,9 @@ export class CapitalEraApp {
   }
 
   visibleNavItems() {
+    if (this.state?.config?.basic?.tradingMode) {
+      return ['trading', 'overview', 'finance', 'events', 'missions', 'settings'];
+    }
     if (this.state?.config?.basic?.minimalMode) {
       return ['overview', 'events', 'missions', 'settings'];
     }
@@ -559,6 +565,19 @@ export class CapitalEraApp {
       }
       case 'open-war':
         this.openModal('war');
+        break;
+      case 'trading-tab':
+        this.ui.tradingTab = target.dataset.tab ?? 'stocks';
+        this.renderView();
+        break;
+      case 'open-stock-trade':
+        this.openModal('stock-trade', {
+          companyId: target.dataset.companyId,
+          form: { side: target.dataset.side ?? 'buy', units: 1 },
+        });
+        break;
+      case 'submit-stock-trade':
+        this.submitStockTrade();
         break;
       case 'support-war': {
         const result = supportHaoliyouWar(this.state, target.dataset.side, Number(target.dataset.amount));
@@ -934,6 +953,11 @@ export class CapitalEraApp {
         break;
       case 'wizard-play-style':
         this.wizard.config.basic.minimalMode = target.dataset.style === 'minimal';
+        this.wizard.config.basic.tradingMode = target.dataset.style === 'trading';
+        if (this.wizard.config.basic.tradingMode) {
+          this.wizard.config.rules.extended.stockMarket = true;
+          this.wizard.config.rules.extended.realEstate = true;
+        }
         this.wizard.preview = null;
         this.wizard.previewState = null;
         this.rerenderWizard();
@@ -1074,6 +1098,14 @@ export class CapitalEraApp {
       this.renderView();
       return;
     }
+    const tradingFilter = event.target.closest('[data-trading-country], [data-trading-industry], [data-trading-sort]');
+    if (tradingFilter && this.state) {
+      if (tradingFilter.dataset.tradingCountry !== undefined) this.ui.tradingCountry = tradingFilter.value;
+      else if (tradingFilter.dataset.tradingIndustry !== undefined) this.ui.tradingIndustry = tradingFilter.value;
+      else if (tradingFilter.dataset.tradingSort !== undefined) this.ui.tradingSort = tradingFilter.value;
+      this.renderView();
+      return;
+    }
     const regionSort = event.target.closest('[data-region-sort]');
     if (regionSort && this.state) {
       this.ui.regionFilters = { ...(this.ui.regionFilters ?? {}), sort: regionSort.value };
@@ -1164,6 +1196,24 @@ export class CapitalEraApp {
         const scroll = this.root.querySelector('#view-scroll');
         if (scroll) scroll.scrollTop = scrollTop;
         const next = this.root.querySelector('[data-investment-query]');
+        if (next) {
+          next.focus();
+          next.setSelectionRange(value.length, value.length);
+        }
+      }, 220);
+      return;
+    }
+    const tradingQuery = event.target.closest('[data-trading-query]');
+    if (tradingQuery && this.state) {
+      const value = tradingQuery.value;
+      this.ui.tradingQuery = value;
+      clearTimeout(this.tradingSearchTimer);
+      this.tradingSearchTimer = setTimeout(() => {
+        const scrollTop = this.root.querySelector('#view-scroll')?.scrollTop ?? 0;
+        this.renderView();
+        const scroll = this.root.querySelector('#view-scroll');
+        if (scroll) scroll.scrollTop = scrollTop;
+        const next = this.root.querySelector('[data-trading-query]');
         if (next) {
           next.focus();
           next.setSelectionRange(value.length, value.length);
@@ -1365,12 +1415,18 @@ export class CapitalEraApp {
     try {
       const state = generateWorld(this.wizard.config);
       if (state.config.basic.minimalMode) configureMinimalAutomation(state);
+      if (state.config.basic.tradingMode) {
+        configureTradingMode(state);
+        configureMinimalAutomation(state);
+        state.player.automation.group.policy.allowNewCompanies = false;
+        state.player.automation.group.policy.allowAcquisitions = false;
+      }
       this.state = state;
       this.engine = createEngine(state, {
         onMonth: (stateArg) => this.onEngineMonth(stateArg),
       });
       this.bindEngine();
-      this.view = 'overview';
+      this.view = state.config.basic.tradingMode ? 'trading' : 'overview';
       this.ui = {
         selectedCountryId: state.config.basic.hqCountryId,
         selectedRegionId: null,
@@ -1689,6 +1745,15 @@ export class CapitalEraApp {
       notes: form.notes,
       horizonYears: Number(form.horizonYears),
     });
+    this.runActionResult(result);
+  }
+
+  submitStockTrade() {
+    this.syncModalForm();
+    const form = this.modal?.form ?? {};
+    const units = Number(form.units ?? 1);
+    const companyId = this.modal?.companyId;
+    const result = form.side === 'sell' ? sellStock(this.state, companyId, units) : buyStock(this.state, companyId, units);
     this.runActionResult(result);
   }
 
@@ -2029,12 +2094,18 @@ export class CapitalEraApp {
     this.engine = null;
     this.state = result.state;
     if (this.state.config?.basic?.minimalMode) configureMinimalAutomation(this.state);
+    if (this.state.config?.basic?.tradingMode) {
+      configureTradingMode(this.state);
+      configureMinimalAutomation(this.state);
+      this.state.player.automation.group.policy.allowNewCompanies = false;
+      this.state.player.automation.group.policy.allowAcquisitions = false;
+    }
     this.engine = createEngine(this.state, {
       onMonth: (stateArg) => this.onEngineMonth(stateArg),
     });
     this.bindEngine();
     this.modal = null;
-    this.view = 'overview';
+    this.view = this.state.config?.basic?.tradingMode ? 'trading' : 'overview';
     this.ui = {
       selectedCountryId: this.state.config.basic.hqCountryId,
       selectedRegionId: null,
@@ -2089,10 +2160,16 @@ export class CapitalEraApp {
       if (this.engine) this.engine.destroy();
       this.engine = null;
       this.state = result.state;
+      if (this.state.config?.basic?.tradingMode) {
+        configureTradingMode(this.state);
+        configureMinimalAutomation(this.state);
+        this.state.player.automation.group.policy.allowNewCompanies = false;
+        this.state.player.automation.group.policy.allowAcquisitions = false;
+      }
       this.engine = createEngine(this.state, { onMonth: (stateArg) => this.onEngineMonth(stateArg) });
       this.bindEngine();
       this.modal = null;
-      this.view = 'overview';
+      this.view = this.state.config?.basic?.tradingMode ? 'trading' : 'overview';
       this.ui = {
         selectedCountryId: this.state.config.basic.hqCountryId,
         selectedRegionId: null,

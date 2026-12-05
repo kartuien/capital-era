@@ -23,6 +23,7 @@ import { runAIMonth } from './ai.js';
 import { runPlayerAutomation } from './automation.js';
 import { runDecisionEventsMonth } from './decisions.js';
 import { runHaoliyouMonth } from './haoliyou.js';
+import { runStockMarketMonth } from './trading.js';
 import { rollMonthlyEvents } from './events.js';
 import { runFamilyYear } from './family.js';
 
@@ -153,6 +154,7 @@ export class GameEngine {
     try {
       const completedProjects = advanceProjects(state);
       const marketResult = runEconomyMonth(state, { rng: this.rng });
+      runStockMarketMonth(state, this.rng);
       const aiResult = runAIMonth(state, this.rng);
       const automationResult = runPlayerAutomation(state, this.rng);
       runHaoliyouMonth(state, this.rng);

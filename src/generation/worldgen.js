@@ -1190,6 +1190,7 @@ export function generateWorld(partialConfig) {
   config.basic.startYear = clamp(Math.round(config.basic.startYear), 1980, 2060);
   config.basic.guideMode = Boolean(config.basic.guideMode);
   config.basic.minimalMode = Boolean(config.basic.minimalMode);
+  config.basic.tradingMode = Boolean(config.basic.tradingMode);
 
   const worldRng = new RNG(config.basic.seed, 'world-generation');
   const regions = initRegions(config, worldRng);

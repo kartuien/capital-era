@@ -163,15 +163,20 @@ function renderModeStep(wizard) {
     }).join('')}
   </div>
   <div class="play-style-grid">
-    <button class="play-style-card ${!wizard.config.basic.minimalMode ? 'is-selected' : ''}" data-action="wizard-play-style" data-style="full">
+    <button class="play-style-card ${!wizard.config.basic.minimalMode && !wizard.config.basic.tradingMode ? 'is-selected' : ''}" data-action="wizard-play-style" data-style="full">
       <span class="play-style-card__icon">${icon('grid', { size: 19 })}</span>
       <span><strong>完整商业终端</strong><small>自己看地图、选企业、调自动化、做收购。信息密度高，控制感强。</small></span>
-      ${!wizard.config.basic.minimalMode ? `<i>${icon('check', { size: 13 })}</i>` : ''}
+      ${!wizard.config.basic.minimalMode && !wizard.config.basic.tradingMode ? `<i>${icon('check', { size: 13 })}</i>` : ''}
     </button>
     <button class="play-style-card ${wizard.config.basic.minimalMode ? 'is-selected' : ''}" data-action="wizard-play-style" data-style="minimal">
       <span class="play-style-card__icon">${icon('bolt', { size: 19 })}</span>
       <span><strong>极简事件模式</strong><small>自动经营 + 商业决策牌。你主要选择事件的走向，几乎不需要翻报表。</small></span>
       ${wizard.config.basic.minimalMode ? `<i>${icon('check', { size: 13 })}</i>` : ''}
+    </button>
+    <button class="play-style-card ${wizard.config.basic.tradingMode ? 'is-selected' : ''}" data-action="wizard-play-style" data-style="trading">
+      <span class="play-style-card__icon">${icon('markets', { size: 19 })}</span>
+      <span><strong>纯炒股模式</strong><small>你是投资公司，不经营工厂。买卖上市公司股权与物业，在价格波动中赚钱。</small></span>
+      ${wizard.config.basic.tradingMode ? `<i>${icon('check', { size: 13 })}</i>` : ''}
     </button>
   </div>
   <label class="wizard-guide-toggle">
@@ -423,7 +428,7 @@ function renderRulesSummaryStep(wizard) {
   const enabledExtended = EXTENDED_RULES.filter((rule) => config.rules.extended?.[rule.id]);
   const enabledAdvanced = ADVANCED_RULES.filter((rule) => config.rules.advanced?.[rule.id]);
   return `<div class="review-grid">
-    <section class="review-card"><span class="eyebrow">FOUNDATION</span><h3>世界契约</h3><div class="review-list"><div><span>种子</span><strong>${escapeHtml(config.basic.seed)}</strong></div><div><span>总部</span><strong>${escapeHtml(country?.name ?? '—')}</strong></div><div><span>集团</span><strong>${escapeHtml(config.basic.groupName)}</strong></div><div><span>出身</span><strong>${escapeHtml(start?.name ?? '—')}</strong></div><div><span>经营方式</span><strong>${config.basic.minimalMode ? '极简事件模式' : '完整商业终端'}</strong></div><div><span>哈基高向导</span><strong>${config.basic.guideMode ? '开启' : '关闭'}</strong></div></div></section>
+    <section class="review-card"><span class="eyebrow">FOUNDATION</span><h3>世界契约</h3><div class="review-list"><div><span>种子</span><strong>${escapeHtml(config.basic.seed)}</strong></div><div><span>总部</span><strong>${escapeHtml(country?.name ?? '—')}</strong></div><div><span>集团</span><strong>${escapeHtml(config.basic.groupName)}</strong></div><div><span>出身</span><strong>${escapeHtml(start?.name ?? '—')}</strong></div><div><span>经营方式</span><strong>${config.basic.tradingMode ? '纯炒股模式' : config.basic.minimalMode ? '极简事件模式' : '完整商业终端'}</strong></div><div><span>哈基高向导</span><strong>${config.basic.guideMode ? '开启' : '关闭'}</strong></div></div></section>
     <section class="review-card"><span class="eyebrow">COMPETITION</span><h3>竞争强度</h3><div class="review-list"><div><span>AI 集团</span><strong>${config.ai.groupsPerCountry * 7} 家</strong></div><div><span>AI 难度</span><strong>${escapeHtml(AI_DIFFICULTIES.find((item) => item.id === config.ai.difficulty)?.name ?? '')}</strong></div><div><span>基础难度</span><strong>${escapeHtml(difficulty?.name ?? '')}</strong></div><div><span>时长</span><strong>${config.basic.durationYears} 年</strong></div></div></section>
     <section class="review-card review-card--wide"><span class="eyebrow">EXTENDED RULES · ${enabledExtended.length} ENABLED</span><h3>经济机制</h3><div class="review-rule-chips">${EXTENDED_RULES.map((rule) => `<span class="${config.rules.extended?.[rule.id] ? 'is-on' : ''}">${icon(config.rules.extended?.[rule.id] ? 'check' : 'minus', { size: 11 })} ${escapeHtml(rule.name)}</span>`).join('')}</div></section>
     <section class="review-card review-card--wide"><span class="eyebrow">ADVANCED CONTENT · ${enabledAdvanced.length} ENABLED</span><h3>高级机制</h3><div class="review-rule-chips">${ADVANCED_RULES.map((rule) => `<span class="${config.rules.advanced?.[rule.id] ? 'is-on' : ''}">${icon(config.rules.advanced?.[rule.id] ? 'check' : 'minus', { size: 11 })} ${escapeHtml(rule.name)}</span>`).join('')}</div></section>
@@ -741,7 +746,7 @@ function renderReviewStep(wizard) {
           <div><span>家族</span><strong>${escapeHtml(config.basic.familyName)}氏 · ${config.basic.familySize} 人</strong></div>
           <div><span>总部</span><strong>${escapeHtml(country?.name ?? '')}</strong></div>
           <div><span>世界生成</span><strong>${escapeHtml(WORLD_GENERATION_MODES.find((mode) => mode.id === config.basic.generationMode)?.name ?? '')}</strong></div>
-          <div><span>经营方式</span><strong>${config.basic.minimalMode ? '极简事件模式' : '完整商业终端'}</strong></div>
+          <div><span>经营方式</span><strong>${config.basic.tradingMode ? '纯炒股模式' : config.basic.minimalMode ? '极简事件模式' : '完整商业终端'}</strong></div>
           <div><span>哈基高向导</span><strong>${config.basic.guideMode ? '开启' : '关闭'}</strong></div>
         </div>
       </section>

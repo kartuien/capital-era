@@ -755,6 +755,7 @@ export function createDefaultConfig(options = {}) {
       generationMode: options.generationMode ?? presetSettings.generationMode ?? 'balanced',
       guideMode: options.guideMode ?? false,
       minimalMode: options.minimalMode ?? false,
+      tradingMode: options.tradingMode ?? false,
     },
     ai: {
       groupsPerCountry: aiSettings.groupsPerCountry ?? 3,
@@ -810,6 +811,7 @@ export function applyPresetToConfig(config, presetId) {
       startYear: config.basic.startYear,
       guideMode: config.basic.guideMode ?? false,
       minimalMode: config.basic.minimalMode ?? false,
+      tradingMode: config.basic.tradingMode ?? false,
     },
     ai: {
       ...base.ai,

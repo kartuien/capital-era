@@ -8,7 +8,7 @@
 
 ![资本时代 · 集团总览](screenshots/dashboard.png)
 
-<sub>[虚拟世界地图](screenshots/world.png) · [好丽友岛战争](screenshots/war.png) · [哈基高向导](screenshots/guide-full.png) · [极简事件模式](screenshots/minimal-guide.png) · [决策事件](screenshots/decision-event.png) · [新世界向导](screenshots/wizard-country.png) · [手机端](screenshots/mobile-overview.png)</sub>
+<sub>[虚拟世界地图](screenshots/world.png) · [好丽友岛战争](screenshots/war.png) · [纯炒股交易台](screenshots/trading.png) · [物业交易](screenshots/trading-property.png) · [三种经营方式](screenshots/wizard-playstyles.png) · [哈基高向导](screenshots/guide-full.png) · [极简事件模式](screenshots/minimal-guide.png) · [决策事件](screenshots/decision-event.png) · [新世界向导](screenshots/wizard-country.png) · [手机端](screenshots/mobile-overview.png)</sub>
 
 ---
 
@@ -52,10 +52,23 @@ node tools/dev-server.mjs
 
 每一局使用种子生成不同的国家经济、区域水平、AI 集团资产与产业布局、企业数量/估值/份额、行业景气和初始机会。同一种子 + 同一配置可以完全复现。生成后进行资产非负、市场份额不超 100%、市场结构完整等校验。
 
-### 完整终端 / 极简事件模式
+### 三种经营方式
 
 - **完整终端**：14 个工作台，自己看地图、建企、投资、调自动化、做收购。
 - **极简事件模式**：只保留总览、事件、任务、设置。经理自动经营，玩家主要点击决策牌选项；随时可切回完整终端。
+- **纯炒股模式**：玩家是一家投资公司，不经营工厂。交易台把企业估值折算成可买卖的 1% 股权单位，并支持收益型物业买卖；经营由经理自动维持，玩家专注价格、仓位与现金。
+
+### 纯炒股模式
+
+创建世界时选择“纯炒股模式”，开局直接进入**炒股终端**：
+
+- 股票市场列出全部上市公司，按市值、股价、涨跌筛选；
+- 买入/卖出 1% 股权单位，设有 10% 单公司仓位上限、0.4% 买卖点差与 0.3% 手续费；
+- 持仓按市价重估，显示浮动盈亏、已实现盈亏和交易记录；
+- 物业市场可以买入区域收益型物业，按月收租并在价格变化后卖出；
+- 股票仓位是纯财务持仓，不改变控制权、董事会或经营；
+- 股票价格由企业估值与市场情绪月度更新，并保留历史曲线；
+- 纯炒股模式只保留炒股终端、总览、金融中心、事件、任务和设置 6 个入口。
 
 ### 哈基高向导
 
@@ -129,7 +142,8 @@ AI 集团拥有战略焦点产业、焦点国家、扩张/防御姿态、目标�
 13. **任务与成就**：短期/中期/长期目标、特殊成就、家族与继承。
 14. **游戏设置**：存档、JSON 导入导出、规则回顾、新世界。
 
-极简模式下导航缩减为：集团总览、新闻与事件、任务与成就、游戏设置。
+极简模式下导航缩减为：集团总览、新闻与事件、任务与成就、游戏设置。  
+纯炒股模式下导航缩减为：炒股终端、集团总览、金融中心、新闻与事件、任务与成就、游戏设置。
 
 ---
 
@@ -154,7 +168,7 @@ AI 集团拥有战略焦点产业、焦点国家、扩张/防御姿态、目标�
 
 ```powershell
 npm test        # 62 项核心 + 59 项第二阶段 + 第四阶段全部 Node 测试
-npm run check   # 77 个 JS 模块、22 区域、24 个具体产品、数据与文档完整性
+npm run check   # 79 个 JS 模块、22 区域、24 个具体产品、数据与文档完整性
 ```
 
 第四阶段专项：
@@ -163,6 +177,7 @@ npm run check   # 77 个 JS 模块、22 区域、24 个具体产品、数据与�
 npm run test:phase4
 node tools/phase4-world-test.mjs   # 随机世界与同种子复现
 node tools/phase4-island-test.mjs  # 好丽友岛、产品偏好与战争资产查收
+node tools/phase4-trading-test.mjs # 纯炒股、股票买卖、物业与交易存档
 node tools/phase4-rules-test.mjs   # 关闭系统不产生数据/收益/事件
 node tools/phase4-balance-test.mjs # 18 类经济接口巡检
 node tools/phase4-stress-test.mjs  # 10/50/100/140 家公司
@@ -179,6 +194,7 @@ node tools/phase3-actions-check.mjs
 node tools/phase3-mobile-check.mjs
 node tools/phase4-mode-check.mjs   # 向导 + 极简模式
 node tools/phase4-ui-check.mjs     # 决策/排行榜/地图/家族/局部刷新
+node tools/phase4-trading-ui-check.mjs # 纯炒股模式交易台、买卖、持仓与物业
 ```
 
 `tools/` 下的验收脚本不参与游戏运行。浏览器验收使用 Chrome DevTools Protocol，不引入 Playwright。
@@ -195,11 +211,11 @@ src/
   generation/   种子世界生成
   sim/          宏观、银行、税收、劳动力、消费者、贸易、供应链、股权、
                 董事会、管理、经理、关系、记忆、自动化、战略计划、决策事件、
-                极简配置、市场、财务、AI、事件、家族、成就、存档
+                极简配置、纯炒股交易、市场、财务、AI、事件、家族、成就、存档
   ui/           壳层、12 步向导、14 个页面、虚拟地图、徽标、向导卡、模态框、图表
   styles/       设计令牌、终端界面、品牌/地图、全部页面样式
 docs/           架构与开发接口
-GAME_DESIGN.md  第 17 章经济、第 18 章终端、第 19 章最终阶段
+GAME_DESIGN.md  第 17 章经济、第 18 章终端、第 19 章最终阶段、第 20 章产品与战争、第 21 章纯炒股
 DEVELOPMENT_STATUS.md  完成状态、测试、已知问题
 CREDITS.md      素材说明（地图为原创虚构）
 ```
@@ -217,6 +233,6 @@ CREDITS.md      素材说明（地图为原创虚构）
 ## 版本
 
 **v0.4.0 · Phase IV · 内容扩展**  
-随机世界、五种模式、规则门控、家族与继承、目标/特殊成就、AI 长期战略、28 张决策事件、向导、极简模式、多指标排行榜、虚拟六边形地图、24 个具体产品与区域口味、好丽友岛咕猪战争、月度局部刷新、18 类平衡巡检与 140 家公司压力测试。
+随机世界、五种模式、规则门控、家族与继承、目标/特殊成就、AI 长期战略、28 张决策事件、向导、极简模式、纯炒股模式、多指标排行榜、虚拟六边形地图、24 个具体产品与区域口味、好丽友岛咕猪战争、月度局部刷新、18 类平衡巡检与 140 家公司压力测试。
 
 后续路线与限制见 [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)。

@@ -1069,6 +1069,8 @@ src/data/virtualMap.js     原创七国/22 六边形地图（含好丽友岛）
 src/data/products.js       24 个具体产品与区域口味偏好
 src/sim/haoliyou.js        好丽友岛战争、支持、资产查收
 src/ui/views/haoliyou.js   战情面板与战情室
+src/sim/trading.js         纯炒股报价、股票仓位、交易结算
+src/ui/views/trading.js    投资公司交易台、股票/物业/持仓/记录
 src/data/decisionDeck.js   28 张有选项的决策事件牌
 src/sim/decisions.js       事件触发、目标选择、效果结算、历史
 src/sim/minimal.js         极简模式的保守 L3 初始配置
@@ -1159,3 +1161,43 @@ on month
 
 - `phase4-island-test`：产品区域偏好、岛内建企、战争支持与资产查收；
 - `phase4-ui-check`：22 个六边形、战情室、支持按钮、月度局部刷新。
+
+## 16.11 纯炒股模式
+
+纯炒股模式复用企业估值，但不新增第二套公司账本：
+
+```text
+company.valuation
+  ↓ /100
+1% 股权单位报价
+  ↓ 0.4% 点差 + 0.3% 手续费
+state.player.trading.positions
+  ↓
+stockQuote / tradingPortfolio
+  ↓
+股票交易台 / 持仓 / 交易记录
+```
+
+- `state.world.stockMarket.prices` 保存每家公司的最新价、前价、涨跌幅与市值；
+- `state.world.stockMarket.history` 保存最多 36 个价格点；
+- `runStockMarketMonth` 在每月经济结算后按估值、市场情绪与随机扰动更新；
+- `state.player.trading` 保存仓位、成本、已实现盈亏、手续费与最多 120 笔交易；
+- 股票仓位不写入 `company.ownership`，因此不会改变控制权或董事会；
+- `tradingValueForGroup` 把仓位市值计入集团资产与估值；
+- 纯炒股模式在向导中设置 `tradingMode`，并强制打开股票市场与房地产市场；
+- 进入世界后默认 `view='trading'`，导航缩减为 6 项；
+- 经营企业交给 `configureMinimalAutomation` 的 L3 保守自动化，并禁止新设/收购。
+
+### 交易规则
+
+- 单笔 1–10 个 1% 单位；
+- 单公司最多 10% 仓位；
+- 买入按 ask（报价 + 点差），卖出按 bid（报价 - 点差）；
+- 手续费 0.3%，从现金扣除；
+- 卖出按比例摊销成本，计算已实现盈亏；
+- 单次交易写入 `state.player.trading.trades` 与新闻事件。
+
+### 测试
+
+- `phase4-trading-test`：模式配置、报价、买卖、价格历史、物业、JSON 导入；
+- `phase4-trading-ui-check`：向导进入、交易台、买入/卖出弹窗、持仓、物业买入。
